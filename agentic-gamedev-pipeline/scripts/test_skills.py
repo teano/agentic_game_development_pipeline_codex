@@ -76,6 +76,17 @@ class SkillPackageTests(unittest.TestCase):
                 with self.subTest(document=document.relative_to(REPOSITORY), href=href):
                     self.assertTrue(target.is_relative_to(REPOSITORY))
                     self.assertTrue(target.is_file(), f"Missing local reference: {target}")
+                    section = unquote(urlsplit(href).fragment)
+                    if section and target.suffix == ".md":
+                        # Local cross-skill routes use simple ATX headings.
+                        headings = re.findall(
+                            r"^#{1,6}\s+(.+)$", target.read_text(encoding="utf-8"), flags=re.M
+                        )
+                        anchors = {
+                            re.sub(r"[^\w -]", "", h.lower()).strip().replace(" ", "-")
+                            for h in headings
+                        }
+                        self.assertIn(section, anchors, f"Missing section in {target}")
                 linked_files.add(target)
         supporting = {
             path.resolve()
@@ -95,22 +106,55 @@ class SkillPackageTests(unittest.TestCase):
             with self.subTest(document=name):
                 self.assertIn(version, (REPOSITORY / name).read_text(encoding="utf-8"))
 
-    def test_implementation_role_defaults(self) -> None:
+    def test_stage_and_implementation_role_defaults(self) -> None:
         policy = SKILLS / "gamedev-pipeline" / "references" / "agent-model-policy.md"
         role_section = policy.read_text(encoding="utf-8").split("## Role defaults\n", 1)[1]
         rows = re.findall(r"^\| ([^|]+?) \| `([^`]+)` \| `([^`]+)` \|$", role_section, re.M)
         defaults = {name: (model, effort) for name, model, effort in rows}
         self.assertEqual(len(rows), len(defaults), "Duplicate role defaults")
         expected = {
+            "Full-cycle orchestrator": ("gpt-6.2-sol", "high"),
+            "Requirements owner and PRD interview": ("gpt-6.3-astra", "xhigh"),
+            "Independent PRD reviewer": ("gpt-6.3-astra", "xhigh"),
+            "Research to locate a known fact": ("gpt-6.2-sol", "low"),
+            "Research to trace behavior, feasibility or factual discrepancies between sources": ("gpt-6.2-sol", "high"),
+            "Technical specification and architecture": ("gpt-6.3-astra", "xhigh"),
+            "Development plan": ("gpt-6.3-astra", "xhigh"),
+            "Independent development plan reviewer": ("gpt-6.3-astra", "xhigh"),
             "Implementation orchestrator": ("gpt-6.2-sol", "high"),
             "Refinement orchestrator": ("gpt-6.2-sol", "high"),
             "Implementation engineer or independent code reviewer": ("gpt-6.2-sol", "medium"),
             "Independent gameplay QA and final integrated acceptance": ("gpt-6.1-terra", "medium"),
-            "Final architecture reviewer": ("gpt-6.2-astra", "xhigh"),
+            "Final architecture reviewer": ("gpt-6.3-astra", "xhigh"),
+            "Documentation from verified results": ("gpt-6-luna", "medium"),
         }
-        for role, setting in expected.items():
-            with self.subTest(role=role):
-                self.assertEqual(setting, defaults.get(role))
+        self.assertEqual(expected, defaults)
+
+    def test_specification_assignment_entry_points(self) -> None:
+        rule = "../gamedev-pipeline/references/agent-model-policy.md#specification-assignments"
+        for skill in ("gamedev-orchestrator", "gamedev-specification"):
+            with self.subTest(skill=skill):
+                source = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
+                self.assertIn(rule, MARKDOWN_LINK.findall(source))
+
+    def test_delegated_operation_settings(self) -> None:
+        policy = SKILLS / "gamedev-pipeline" / "references" / "agent-model-policy.md"
+        actions = policy.read_text(encoding="utf-8").split("## Role defaults", 1)[0]
+        rows = re.findall(r"^\| ([^|]+?) \| `([^`]+)` \| `([^`]+)` \|$", actions, re.M)
+        for keyword, model, effort in (
+            ("known CLI", "gpt-6-luna", "low"),
+            ("verified example", "gpt-6-luna", "medium"),
+            ("game logic", "gpt-6.2-sol", "medium"),
+            ("specified layout", "gpt-6.1-terra", "medium"),
+            ("specified views", "gpt-6.1-terra", "low"),
+            ("bounded integration", "gpt-6.2-sol", "high"),
+            ("conflict across sources", "gpt-6.3-astra", "xhigh"),
+            ("migration", "gpt-6.3-astra", "xhigh"),
+            ("art-direction", "gpt-6.3-astra", "high"),
+        ):
+            with self.subTest(operation=keyword):
+                assigned = [(m, e) for name, m, e in rows if keyword in name]
+                self.assertEqual([(model, effort)], assigned)
 
     def test_final_architecture_review_handoff(self) -> None:
         for owner, target in (

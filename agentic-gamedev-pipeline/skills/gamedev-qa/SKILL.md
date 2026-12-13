@@ -13,6 +13,8 @@ Choose meaningful checks for the required behavior and concrete regression risks
 
 Return concrete findings with source criterion, candidate, reproduction, expected/observed result and useful evidence. For a suspected contradiction, check the canonical input and report whether the evidence establishes the defect or leaves it open. Distinguish an observed defect from unavailable capability or a genuine criterion conflict. Do not add preferred mechanics, style changes or optional stronger tests as requirements. Continue the rest of the assigned checking even after finding a failure.
 
+Check [project fit](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) even inside one module. Verify the expected production route, including the actual owner and supplied style references. Check that a duplicate implementation or fallback cannot satisfy the observation while bypassing the required integration. Report the specific discrepancy and its consequence.
+
 For a changed boundary, check the candidate and diff using the applicable
 project rules and [architecture criteria](../gamedev-pipeline/references/architecture-review.md).
 Report boundary and placement findings separately from runtime observations.

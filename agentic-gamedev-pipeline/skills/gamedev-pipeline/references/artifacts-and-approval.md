@@ -12,16 +12,20 @@ Use the dedicated feature directory established by Requirements for new specific
 
 Read current complete obligations, relevant source sections and actual decisions. An ID inventory or summary helps retrieval but does not replace criterion text. Keep proposals, implementation observations and engineering choices separate from product authority. Stable source file/heading pointers can carry traceability where IDs are absent.
 
-Record the canonical path and exact current SHA-256 of each artifact and consumed source; include a revision if one actually exists. Hash real bytes with an available trusted tool, for example `Get-FileHash -Algorithm SHA256 -LiteralPath <path>` or Python `hashlib.sha256(Path(path).read_bytes()).hexdigest()`. Normalize digest case for comparison. Do not guess a hash from text or put an artifact's own hash inside its approved bytes.
+Record the canonical path and exact current SHA-256 of each artifact and file that supplies its approval basis. Distinguish those inputs from evidence of current project behavior. For inspected code, settings or examples that are only evidence, record the relevant locator and observed revision or local state. Recheck affected assumptions when that evidence changes. A planned implementation edit does not by itself invalidate the PRD. Include a revision if one actually exists. For mutable design boards, conversations and other non-file evidence, record a stable locator, inspected section or state, available version and limits. Hash an authorized snapshot when one exists. A URL or summary hash is not a content hash. Preserve all required approval bindings for the actual artifacts. Hash real bytes with an available trusted tool, for example `Get-FileHash -Algorithm SHA256 -LiteralPath <path>` or Python `hashlib.sha256(Path(path).read_bytes()).hexdigest()`. Normalize digest case for comparison. Do not guess a hash from text or put an artifact's own hash inside its approved bytes.
 
 For affected paths, locate the checkout's applicable instruction chain
 (`AGENTS.md` or a project equivalent), including nested rules and linked
 guidance. Read only the relevant architecture, conventions and checks.
 Include the applicable rule/source locators and their concrete constraints
 in stage and worker handoffs. Recheck the applicable rules when the affected
-paths or checkout change.
+paths or checkout change. Apply [project fit](architecture-review.md#fit-the-current-project) at each relevant decision, including local fixes. Pass the established owner, real example, usable integration route and any reason a new mechanism is necessary. A prior handoff is a lead to verify against the active project.
 
 ## Actual decisions and approval
+
+Bound discretion to the current session, assigned task, actor and operation. A new task in the same chat or another chat on the same project does not inherit permission to make new choices. Prior approved obligations and decisions still apply within their original scope. Preserve the active assignment through context recovery. A newly authorized continuation uses the verified existing decisions and only the authority applicable to that continuation.
+
+In Requirements, include clear, traceable in-scope proposals from supplied materials for first adoption with the complete reviewed PRD. Identify the new scope and its sources at presentation. The approver must have authority to accept that scope, including the first adoption of any proposals. A technical or document-only delegation cannot supply a missing product decision. The approver decides on the exact whole version. Record that scope outside the frozen bytes. Until actual approval, such proposals cannot authorize downstream work. If the project distinguishes draft and approved states inside a document, prepare the exact candidate before approval and follow its version convention. No unapproved rewrite after the decision. A product conflict, material omission or choice beyond the approver's authority stays open.
 
 Decision authority and approval authority are distinct. Direct user confirmation supplies only the content actually confirmed. An explicit delegation supplies only its stated decisions or approval powers, within its target and limits. Preserve the original authorization statement or trusted locator and the actual actor; never label an agent decision as a direct user decision. Silence, permission to continue, upstream readiness, a worker's success and an `approved` label alone do not approve a document.
 
@@ -50,7 +54,7 @@ Ordinary implementation task refinement can proceed within the approved obligati
 
 ## Short stage handoff
 
-Return the stage's `PRD_READY`, `SPEC_READY` or `PLAN_READY`, project root/checkout, feature name or ID, established feature directory if present, canonical artifact and source paths/versions/hashes, actual approval locator/actor, concrete outstanding matters and the next action. Include useful evidence locators and pertinent execution limits. For a bounded worker, pass the same locators as relevant to its assignment, with the applicable source passages, candidate identity and permitted output paths. No workflow state file or machine envelope is required.
+Return the stage's `PRD_READY`, `SPEC_READY` or `PLAN_READY`, project root/checkout, feature name or ID, established feature directory if present, canonical artifact and bound source paths/versions/hashes, actual approval locator/actor, concrete outstanding matters and the next action. Include useful evidence locators and pertinent execution limits. For a bounded worker, pass the same locators as relevant to its assignment, with the applicable source passages, candidate identity and permitted output paths. No workflow state file or machine envelope is required.
 
 A standalone stage stops after this result. Opening a document, receiving readiness or suggesting a next action does not authorize that stage. An explicitly invoked [GameDev Orchestrator](../../gamedev-orchestrator/SKILL.md) parent may consume each actual handoff and delegate the next authorized stage in the same root chat under its human PRD checkpoint and bounded technical delegation. GameDev Implementation does not activate upstream stages. Bounded research/review/correction tasks perform their supplied task and return, without restarting a whole stage.
 

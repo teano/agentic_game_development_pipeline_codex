@@ -1,24 +1,20 @@
 # Design and review project boundaries
 
-Use this baseline when a change introduces a module, a dependency between
-owners, a new owner of state, a public contract or extension point, or moves
-files across module boundaries. During final architecture review apply the
-criteria to the whole delivered feature, including local changes within an
-existing module. Scale each check to the responsibilities actually affected.
+## Fit the current project
 
-## Establish the relevant project rules
+Apply this check to the relevant part of any assigned game, feature, fix or refinement, including changes inside an existing module. Scale the evidence to the change. A verified call site and local rule can settle a small fix.
 
-Use the assigned checkout and applicable instructions for the affected paths.
-Find the relevant owner, existing contract, integration point and one
-representative neighboring implementation. Project rules supply the actual
-architecture, placement, terminology and checks. This baseline supplies the
-engineering criteria, including when the project lacks architecture docs.
-Use source and configuration as evidence of current behavior. If applicable
-instructions and code disagree, name the conflict and assess its effect on the
-requested change. Keep a documented, applicable project exception with its
-scope and reason. Nearby legacy code alone does not establish an exception.
+1. Read the applicable instruction chain, nested path rules and relevant project decisions. Inspect the active configuration or scene and a working example with the same responsibility. Check actual code structure, terminology, data ownership, visual language, components and content workflow as relevant.
+2. Follow the normal entry point to the owner of the behavior or state. Verify how a real consumer uses the owner's contract, including relevant lifecycle, configuration, errors and cleanup. Look beyond names. A utility, inactive example, registration or obsolete implementation may not supply the required guarantee. If a game or capability has no such path yet, show how you established that. Follow the available rules and authorized design. Label the proposed path and state how to verify the first real integration. Missing access to an existing project does not establish a new project.
+3. Reuse a suitable existing operation, configuration, component or asset. If it covers only part, preserve that path and extend the missing behavior at the intended boundary. Before proposing a new system, state store, service, parallel UI or substitute, identify the specific gap that rules out reuse or extension. Keep a single authoritative owner. Do not copy logic, bypass the supported entry point or adopt an incompatible mechanism just because it has a similar name.
+4. When repairing or replacing a path, check compatibility against the established base, actual consumers and saved or shipped data. A field introduced only by an attempted implementation does not justify maintaining a parallel representation. Verify any real compatibility need before adding another read or write path. For content, trace what the author edits and how updates reach each consumer. Permission to reuse a shared original does not authorize changing it for other uses. Preserve unaffected consumers and the supported editing path. A matching appearance can hide a disconnected copy.
+5. Follow applicable rules and scoped exceptions. If rules, live behavior, supplied references or approved decisions diverge, locate the exact consequence. A legacy example alone does not grant an exception. Resolve ordinary technical details against the project. Raise only a remaining material choice or permission change with the responsible actor.
 
-## Check the proposed or actual change
+Carry forward the relevant locator, reuse or extension point, necessary change and constraint in the existing artifact or assignment. Distinguish evidence of current behavior from a chosen design or a product obligation. Recheck when the task, paths, active data or candidate change. No separate report is needed.
+
+## Check changed boundaries
+
+Apply the following criteria when a change introduces a module, a dependency between owners, a new owner of state, a public contract or extension point, or moves files across modules. During final architecture review apply them to the complete feature, including local changes. Scale checks to the affected responsibilities.
 
 - **Responsibility and state.** Identify who owns each affected decision and
   write. Keep a coherent responsibility in each module. A coordinator owns

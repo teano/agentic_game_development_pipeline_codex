@@ -17,12 +17,14 @@ Choose routine technical details within the authorized scope. Return a material 
 
 ## Author the sufficient design
 
+Apply the [project fit check](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) to local changes as well. Verify the proposed integration against the actual contract and existing consumers. Where no consumer exists yet, identify the intended caller and the check at first integration. Preserve project style and the behavior already supplied. Explain any concrete limitation that requires another mechanism. Trace each new user-visible effect to an approved decision. If the design quietly removes a supported path or changes the meaning of an accepted rule, resolve that difference before proceeding.
+
 For a new module, changed state owner, cross-module link or public boundary,
 trace the design against the [architecture review baseline](../gamedev-pipeline/references/architecture-review.md).
 Record the relevant ownership, direction, composition and placement. Have the
 independent reader challenge those decisions before approving the specification.
 
-Use the project's specification format and one author for the canonical file. The stage owner may author directly or delegate bounded authoring; another writer starts only after ownership is safely transferred. Give delegated work the actual criterion text, relevant project evidence, existing design state and concrete write boundaries. Select settings for new authors, researchers and independent readers using the [GameDev model settings](../gamedev-pipeline/references/agent-model-policy.md).
+Use the project's specification format and one author for the canonical file. The stage owner may author directly or delegate bounded authoring; another writer starts only after ownership is safely transferred. Give delegated work the actual criterion text, relevant project evidence, existing design state and concrete write boundaries. Apply the [specification assignment rule](../gamedev-pipeline/references/agent-model-policy.md#specification-assignments) to the owner, delegated authors and independent readers.
 
 Make the following clear where they matter to this feature:
 
@@ -37,7 +39,7 @@ Scale detail to the actual risk. A small feature can use a short design; risky i
 
 ## Check and correct the current artifact
 
-Compare the complete draft with the actual PRD and project: every obligation is covered, exclusions survive, interfaces are plausible, responsibilities fit and an implementer can understand the approach. For a substantial or consequential design, obtain an independent read by someone who did not author it; also perform any independent review explicitly required by the task. Give the reader raw criteria, relevant project facts and current specification, without an intended verdict.
+Compare the complete draft with the actual PRD and project: every obligation is covered, exclusions survive, interfaces are plausible, responsibilities fit and an implementer can understand the approach. For a substantial or consequential design, obtain an independent read by someone who did not author it; also perform any independent review explicitly required by the task. Give the reader raw criteria, relevant project facts and current specification, without an intended verdict. Verify that each proposed result has a basis and each required action still appears. Meeting the same end state by a different path may violate a required creation, integration or preservation constraint.
 
 Return concrete defects to the author with source locator, affected passage and expected correction. Resolve missing coverage, contradictions and unsupported complexity; optional preferences are not blockers without a requirement, convention or demonstrated defect. Reuse the author for related corrections. The independent reader rechecks affected content on the changed draft, preserving unaffected valid observations. Do not silently omit a finding, fabricate review credit or accept a different document than the one inspected.
 
