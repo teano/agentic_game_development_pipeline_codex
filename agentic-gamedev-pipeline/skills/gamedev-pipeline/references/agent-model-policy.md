@@ -35,9 +35,15 @@ For the dedicated final architecture review use its named role below. Generic co
 
 For other implementation or refinement assignments reserve `xhigh` for an identified difficult question that warrants more reasoning. Describe the question and why the lower setting is insufficient. If a selected default model is unavailable, use an available model capable of the assignment and record the substitution. Preserve explicit user and project constraints.
 
-Assign stage ownership and independent document review by the role table. The PRD reviewer is a separate reader with a fresh context. Keep project investigation and PRD review separate. An independent plan reader uses the plan review role when a review is needed. A role default does not mandate an extra agent.
+Assign stage ownership and independent document review by the role table. Keep project investigation and PRD review separate. An independent plan reader uses the plan review role when a review is needed. A role default does not mandate an extra agent.
 
 A researcher locates evidence, traces ownership and reconciles versions from primary sources. If a complex conflict remains after that work, the Requirements owner can assess it directly or delegate the specific question under the conflict rule. The specialist does not gain product authority. Use the operation settings for bounded checks, reference capture and specified visual work. For image or 3D work, the selected model operates the available tool. The tool controls its own backend.
+
+## Requirements assignments
+
+Use the [review procedure](../../gamedev-requirements/references/implementation-readiness-review.md#assign-the-review) to decide coverage from the task and project evidence. The owner chooses the route. The orchestrator checks coverage. The same role settings apply at every scope. The `Independent PRD reviewer` assignment covers a single reader, a generalist and each separate reader for player and product, project and integration, data and acceptance, or a fresh final PRD review when called for. Use separate fresh contexts for independent assignments. Reuse an assigned reader for its own corrections.
+
+Do not combine a PRD review with authorship, research, technical specification or the final architecture review of the implementation. When an independent PRD assignment cannot run with its required settings, report the gap to the owner. Do not silently substitute a different role, model or effort, or reduce required coverage.
 
 ## Specification assignments
 

@@ -1,36 +1,80 @@
 # Review requirements before asking or approving
 
-## Independent reading
+## Assign the review
 
-Use the [independent PRD reviewer role](../../gamedev-pipeline/references/agent-model-policy.md#role-defaults) in a fresh, read-only context. The author and project researcher are distinct from this reader. The PRD review is not an implementation review. The owner provides the original task, authoritative decisions, relevant materials, project and boundaries. Supply text in context for chat-only work. No implementation, installation, runtime launch or access changes.
+The Requirements owner chooses coverage from observed facts. Use the [PRD review roles](../../gamedev-pipeline/references/agent-model-policy.md#requirements-assignments). The owner keeps the only working PRD, resolves findings and speaks for the stage. Readers have no product authority.
 
-With materials, first have the reviewer form an independent account of intended behavior, conditions and unresolved alternatives from the inputs, without a proposed answer, question list or the author's conclusions. Then let the same reader compare the current draft and research evidence. This may be one assignment with the primary inputs read first. For large work divide coverage explicitly and check the interactions. No need to regenerate an unchanged review.
+Use full coverage for a new game, interacting systems, changes to saved state, progression, economy or access, or a result that depends on reconciling interdependent sources. A request plus a working example alone does not imply interdependence. Use the local route only when a rule or active example establishes an isolated change, its consumers and what stays unchanged. If uncertain, use full coverage. Reassess whenever evidence changes.
 
-### Check the meaning in both directions
+Use one independent reader for all three directions in order. With full coverage, require a distinct check in each direction and reconcile their interactions before concluding. For an isolated change the same reader can cover all three with one case that also checks an unaffected consumer or behavior.
 
-- From source to draft, can an implementer satisfy every criterion while skipping a requested action, constraint, mode, target, creation step, exception or prior guarantee? Restore any clear omission. Retain the source of each material obligation.
-- From draft to source, what authorizes each new or narrowed outcome, including negative rules embedded only in tests? Check whether the quoted condition actually applies to this actor, state, time and version. Separate the level of readiness from the intended style, and who can do something from what it costs or consumes. The answer to one does not settle another.
-- Challenge an apparently obvious interpretation before accepting it. Find a reachable counterexample where supported readings produce different outcomes. In particular, test the boundary of the state in which a rule applies, previously acquired capabilities and one plausible failed action. For a new ability, test a user who meets the trigger but has unfinished related actions. A visible invitation does not prove that the action must succeed. For data shared with consumers, check missing and ambiguous lookups. Try to rule out one reading with direct evidence. Report remaining product alternatives even when one seems a better recommendation.
-- Challenge the proposed questions separately. For each, locate the obligation that cannot be met without the answer and how two outcomes change its acceptance. Eliminate factual lookups, technical variants of the same outcome, consequences of decisions already made and speculative extensions. Distinguish a required failure response from invented support for optional scenarios. Keep linked consequences under their common decision. Recheck unresolved decisions after the first answers. Finish independent checks even when another question is blocked. Do not prescribe a product result to fill an evidence gap.
+## Form an independent expectation
 
-## Check a revision
+Start each reader in a fresh read-only context separate from the author, researcher and other readers. Share the actual assignment, limits, applicable project rules and current sources, including prior decisions and the exact options they answered. Allow the reader to inspect primary evidence. Preserve legitimate ambiguity. No implementation, installation, runtime launch or access changes.
 
-Before replacing a draft, keep its previous meaning available using the current text, history or a scoped diff. No mandatory archive or new document. Give the reader the change, earlier affected wording, actual new inputs and current version. Include related acceptance conditions and shared dependencies. When resuming, also reconcile with the last approved version and subsequent decisions so a gap shared by two drafts cannot pass unnoticed. If that baseline is unavailable, state the affected limit.
+1. First ask for the expected outcomes or open alternatives, a material case that would distinguish them and the supporting locators. Withhold the draft under review, proposed answers, questions, research conclusions and peer findings. Identify any existing draft in the checkout to skip during this pass. If a necessary decision exists only there, supply its relevant prior wording with its status. Report missing evidence. A brief factual reply suffices.
+2. Then give the reader the current version, any relevant earlier text, the research evidence and the intended wording of the questions, including a decision to ask none. For chat-only work use the actual text in context. Compare independently before sharing competing assessments. Record which evidence was available if complete separation was impossible.
 
-For every material addition, deletion, narrowing or weakening, identify the decision or evidence that warrants it. What implementation could pass now while breaking the earlier promise? Could a change in a check silently add a condition? Restore lost obligations and distinguishing checks when their source still applies. Separately test consequences that stayed in **both** drafts. A shared assumption can predate the first answer. If the user changes one aspect of a decision, retain the unaffected parts.
+## Check three directions
 
-Use the same reader to verify corrections and new interactions. Invalidate affected coverage when a source, answer or project fact changes, even with no wording change. Retain valid coverage elsewhere. Before approval verify coverage of the entire current document against the current sources, including unresolved items from earlier rounds.
+Trace material promises from the inputs to the PRD. Trace each addition, restriction, exception or removal, including one hidden in a test, back to authority. Keep prior decisions separate from proposals for first adoption. Apply the [behavior and acceptance checks](../../gamedev-pipeline/references/behavior-and-acceptance.md) to consequential paths. Use the shortest concrete case that could refute the claim.
 
-## Check project fit and feasibility
+### Player and product
 
-Trace a credible route through the actual owner and consumer to an observable result. For a first integration mark the proposed route and how to verify it. Use [the project's working examples](../../gamedev-pipeline/references/architecture-review.md#fit-the-current-project). Look for duplicates, missing reuse, bypassed contracts and incompatible style or data ownership. A requirement may already be implemented. Preserve the supported behavior and identify the gap.
+Recover the intended experience, permissions and constraints. Walk normal progression and a meaningful interruption or return from the state the preceding action actually produced. Find the first unreachable or ambiguous step. Check the actor, control, information, costs and usable rights at that instant. Verify earlier decisions and exclusions across affected states. Show the difference between competing outcomes and whether the inputs settle it.
 
-Verify material versions, dependencies, platforms, actual configuration and needed access with project evidence and relevant official documentation. Distinguish available, needs setup and unknown. Published support does not establish project access. Keep secrets out of findings. Do not provision resources, spend funds or request credentials. State what could be checked only in a later authorized environment.
+### Project and integration
 
-For important acceptance conditions, identify a concrete failure the check must detect, including a fallback that masks it. Show the observation, test data or environment needed to tell the two outcomes apart. Leave detailed design and test steps to later stages.
+Follow the [actual path](../../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) from an active producer through the state owner to a consumer. Inspect local rules, style and extension points. Look for an inherited path still able to produce an unwanted result, a bypass, duplicate ownership, incompatible data or a late effect applied to the wrong subject. Check which configuration runs and what survives a transition. For first use distinguish the proposed integration from a proven one. Verify material dependencies, platforms and access against project evidence and relevant official documentation. Separate an essential unknown from known setup or future technical design. Never request credentials.
+
+### Data and acceptance
+
+Try to pass the written check with a wrong outcome. Use real records, transitions or measurements, including a revealing boundary or negative case. Check whether the purported evidence is reachable and observes the right moment, subject and result. Compare independent outcomes where a total or label could hide the error. Distinguish a guarantee for the required set from selection of test cases. Identify the supported correction, missing product limit or check that belongs to verification.
+
+### Reconcile the directions
+
+Connect the promise, the actual route and the observation that would distinguish success. Check their interactions, especially where a different starting state, previous operation or inherited effect changes what appears to be the same outcome. Follow a material issue across boundaries. Give the owner concrete evidence of coverage or a precise gap in each assigned direction. A section heading or a clean overall verdict is insufficient.
+
+After the independent comparison, [filter the actual questions](collection-and-interview.md#filter-the-interview). Identify any missing choice, leading wording, hidden scope change or unnecessary alternative. Give the basis to remove a settled question. Verify that the actor can still obtain the promised result without an unapproved prerequisite. [Check the round](collection-and-interview.md#check-the-round) as the user would answer it. Tell the owner how many independent choices it contains. Flag a bundled or premature choice even when the list has five or fewer numbers. Recheck only affected wording with the relevant reader.
+
+## Close gaps in coverage
+
+For full coverage, once the first findings are in, ask the **same reader** to compare the independent expectations with the PRD and the evidence actually checked. Do this before the first interview or, if none is needed, before requesting approval. Use the existing question or correction pass when possible. Reuse an explicit comparison already supplied.
+
+Which material expectations lack evidence even in a direction that passed? Check only uncovered interactions where the outcome depends on several conditions. Include what is still owed if one effect commits and the next is interrupted. For each gap give the governing evidence, a concrete counterexample or the missing fact. If there are no gaps, say so briefly. Do not repeat earlier findings or require a new report.
+
+Resolve new findings and update the interview. On later changes revisit only affected obligations. A local change needs no separate follow-up unless new evidence expands its boundaries.
 
 ## Resolve findings
 
-Return each material finding to the owner with its locator, evidence, observable difference, and the needed correction, check or decision. Keep this concise. A finding is not automatic authority to expand scope. The owner verifies it against the primary sources, fixes supported omissions and keeps decisive evidence available in the ordinary handoff. Private reviewer notes alone do not reach the next stage.
+Before requiring a return, identify the exact promise the **whole document** leaves wrong, missing, unreachable or impossible to judge. A stronger test for a fully specified rule belongs in Planning when the PRD does not claim that particular proof. Pass a sound document with that advice. Correct a contradictory example or a required check that cannot establish its stated claim. A missing product boundary that permits incompatible outcomes stays open.
 
-Use the interview only for choices that remain after reconciliation. Essential missing evidence, coverage or product decisions keep readiness open. Known setup and future execution checks may remain downstream. If approval is offered with a material gap, resolve it and obtain approval of the complete verified version and SHA-256. A favorable review by itself is not approval. Follow the stage's approval authority.
+Give each material finding a locator, evidence, observable consequence and next action. Merge duplicate causes without losing distinct effects. Keep this brief in the review exchange or existing handoff. No new file or user-facing issue list is required.
+
+The owner checks disputed claims against primary evidence. A majority, silence or a positive summary cannot close a material finding. Retain the outcome and basis for each, including dissent, through later revisions.
+
+| Finding | Owner action |
+|---|---|
+| Supported | Fix the PRD and its acceptance check. Verify the correction. |
+| Refuted | Point to the governing evidence and show why the example cannot violate it. |
+| Needs investigation | Obtain the missing fact or calculation. Keep the affected conclusion open until resolved. |
+| Technical choice | Keep the outcome and its check. Pass only the method to the responsible stage. |
+| Product choice | Keep the consequence open. Apply the interview filter before asking. |
+| Missing access | Try permitted alternatives. Ask for the minimum indispensable input if still blocked. |
+| Outside the task | Cite the boundary and verify that no in-scope dependency is lost. |
+
+## Check a revision
+
+Compare the exact question, reply and earlier wording with the affected current text. On resumption use the last valid baseline and subsequent decisions. Identify a missing baseline. A clarification request, partial answer or deferral changes only what the user actually decided.
+
+Follow the changed rule to its producers, dependent actions, consumers and acceptance checks, including passages whose words stayed the same. What became possible, impossible or ambiguous? Replay the earlier case and one that would expose a lost guarantee. Keep unrelated evidence valid. Reopen affected coverage when the inputs, project facts or decisions change, even if the PRD did not.
+
+Have only the affected readers check the revision, newly possible states, corrections and changed questions. Reuse their contexts. If a reader is unavailable, reconstruct its affected coverage with a fresh reader before relying on it. Expand coverage when new dependencies appear.
+
+## Before approval
+
+Verify coverage of the exact candidate against the reader's earlier checks, including any previous [coverage gaps](#close-gaps-in-coverage). Resolve new findings under the same rules. Reuse valid evidence and the same reader.
+
+The owner verifies independent coverage of the entire current version, including material sources, decisions, dependencies, reachable paths, project fit and decisive acceptance. Retain valid earlier checks for unchanged obligations. Reconcile all outstanding findings, including those absent from the last summary. Block approval if a required action is inaccessible, the accepted outcome cannot be distinguished from failure, essential evidence is missing or a consequential choice remains unresolved. Future execution checks and optional improvements do not.
+
+If a required review is unavailable, state the gap, preserve completed work and continue independent tasks. Hold affected product questions and the approval request until checked. You may still request the missing access or input. An offer to approve early cannot cure the gap. After resolving it, obtain actual approval for the complete checked version under the stage's rules.

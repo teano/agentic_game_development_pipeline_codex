@@ -8,7 +8,7 @@ State the target task, the intended result, the affected players or authors and 
 
 ## Behavior and acceptance
 
-Keep stable IDs or locators. Group related rules. State each condition, action, result and exception once. Pair it with a short distinguishing observation. Reuse an existing check by locator if sufficient. Trace each meaningful claim to a decision or a specific source. Include only established quality constraints and checks that express the same meaning.
+Keep stable IDs or locators. Group related rules. State each condition, action, result and exception once. Pair it with a short distinguishing observation. Reuse an existing check by locator if sufficient. Trace each meaningful claim to a decision or a specific source. Include only established quality constraints and checks that express the same meaning. For linked actions state how the next one becomes available. Include what must stay unchanged when an actor, state or linked record changes. For required comparisons include the reference and the acceptable difference.
 
 Distinguish earlier decisions from clear source-derived scope offered for first adoption with approval of this version. Use the existing provenance convention or a short source note. Keep the final wording accurate after approval without rewriting the approved bytes. Record the actor and boundaries of delegated choices.
 

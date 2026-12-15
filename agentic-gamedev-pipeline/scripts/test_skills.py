@@ -99,6 +99,95 @@ class SkillPackageTests(unittest.TestCase):
         }
         self.assertFalse(supporting - linked_files, "Unreferenced supporting instructions")
 
+    def test_behavior_checks_reach_authors_and_reviewers(self) -> None:
+        reference = SKILLS / "gamedev-pipeline/references/behavior-and-acceptance.md"
+        for relative in (
+            "gamedev-requirements/SKILL.md",
+            "gamedev-requirements/references/collection-and-interview.md",
+            "gamedev-requirements/references/implementation-readiness-review.md",
+            "gamedev-pipeline/references/architecture-review.md",
+            "gamedev-specification/SKILL.md",
+            "gamedev-development-plan/SKILL.md",
+            "gamedev-qa/SKILL.md",
+        ):
+            with self.subTest(source=relative):
+                source = SKILLS / relative
+                links = MARKDOWN_LINK.findall(source.read_text(encoding="utf-8"))
+                targets = {
+                    (source.parent / unquote(urlsplit(href).path)).resolve()
+                    for href in links if not urlsplit(href).scheme
+                }
+                self.assertIn(reference.resolve(), targets)
+
+    def test_requirements_owner_and_reader_share_interview_rules(self) -> None:
+        requirements = SKILLS / "gamedev-requirements"
+        interview = requirements / "references/collection-and-interview.md"
+        for source in (
+            requirements / "SKILL.md",
+            requirements / "references/implementation-readiness-review.md",
+        ):
+            with self.subTest(source=source.relative_to(SKILLS)):
+                links = MARKDOWN_LINK.findall(source.read_text(encoding="utf-8"))
+                sections = {
+                    unquote(urlsplit(href).fragment)
+                    for href in links
+                    if not urlsplit(href).scheme
+                    and (source.parent / unquote(urlsplit(href).path)).resolve() == interview.resolve()
+                }
+                self.assertFalse(
+                    {"filter-the-interview", "check-the-round"} - sections,
+                    "Missing shared question filter or round check",
+                )
+
+    def test_requirements_review_entry_points(self) -> None:
+        review = "references/implementation-readiness-review.md"
+        policy = "../gamedev-pipeline/references/agent-model-policy.md#requirements-assignments"
+        for name, prefix in (
+            ("gamedev-requirements", ""),
+            ("gamedev-orchestrator", "../gamedev-requirements/"),
+        ):
+            with self.subTest(skill=name):
+                links = MARKDOWN_LINK.findall((SKILLS / name / "SKILL.md").read_text(encoding="utf-8"))
+                self.assertIn(policy, links)
+                for section in ("assign-the-review", "close-gaps-in-coverage", "before-approval"):
+                    self.assertIn(f"{prefix}{review}#{section}", links)
+
+        owner = SKILLS / "gamedev-requirements"
+        links = MARKDOWN_LINK.findall((owner / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn(f"{review}#resolve-findings", links)
+        self.assertIn(f"{review}#check-a-revision", links)
+        interview = owner / "references/collection-and-interview.md"
+        self.assertIn(
+            "implementation-readiness-review.md#check-a-revision",
+            MARKDOWN_LINK.findall(interview.read_text(encoding="utf-8")),
+        )
+        self.assertIn(
+            "../" + policy, MARKDOWN_LINK.findall((owner / review).read_text(encoding="utf-8"))
+        )
+
+    def test_requirements_review_coverage_and_dispositions(self) -> None:
+        path = SKILLS / "gamedev-requirements/references/implementation-readiness-review.md"
+        review = path.read_text(encoding="utf-8")
+        sections = re.findall(r"^## (.+)$", review, re.M)
+        checkpoints = [
+            "Assign the review", "Form an independent expectation", "Check three directions",
+            "Close gaps in coverage", "Resolve findings", "Check a revision", "Before approval",
+        ]
+        self.assertEqual(checkpoints, [title for title in sections if title in checkpoints])
+        directions = review.split("## Check three directions\n", 1)[1].split("\n## ", 1)[0]
+        self.assertEqual(
+            ["Player and product", "Project and integration", "Data and acceptance", "Reconcile the directions"],
+            re.findall(r"^### (.+)$", directions, re.M),
+        )
+        findings = review.split("## Resolve findings\n", 1)[1].split("\n## ", 1)[0]
+        actions = re.findall(r"^\| ([^|]+?) \| ([^|]+?) \|$", findings, re.M)
+        dispositions = {name for name, action in actions if name != "Finding" and action.strip()}
+        self.assertEqual(
+            {"Supported", "Refuted", "Needs investigation", "Technical choice",
+             "Product choice", "Missing access", "Outside the task"},
+            dispositions,
+        )
+
     def test_bundle_version_is_identified(self) -> None:
         version = (BUNDLE / "VERSION").read_text(encoding="utf-8").strip()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
