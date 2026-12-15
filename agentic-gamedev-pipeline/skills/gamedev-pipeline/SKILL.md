@@ -34,6 +34,8 @@ For each development slice or coherent implementation unit of the approved plan:
 
 For each affected unit, pass the [project fit evidence](references/architecture-review.md#fit-the-current-project) to the engineer and checker. Include the existing owner, active configuration or caller, style example and protected behavior where relevant. Resolve a competing owner or incompatible use of an established system before subsequent work builds on it.
 
+For visual scope give both workers the original reference, governing properties and authorized differences. Require [comparison evidence](references/visual-sources.md#compare-the-candidate) before accepting the affected work. Carry uncovered states forward explicitly.
+
 For a changed boundary, pass the applicable project rules and
 [architecture criteria](references/architecture-review.md) to the writer and
 checker, with the agreed owner, dependency direction, integration and paths.

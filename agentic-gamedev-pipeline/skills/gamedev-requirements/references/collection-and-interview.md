@@ -13,7 +13,7 @@ Extract obligations relevant to behavior, content, data, authoring, integration 
 | Source | Evidence to recover |
 |---|---|
 | GDD, transcript, prior decisions | Which passages are adopted, proposed, superseded or illustrative? Read related remarks in order, including partial answers. |
-| Layout, Figma, reference | Compare screens, states, variants and components with the active project. Inspect available interactions for the relevant transitions. Separate visual style, layout, asset reuse and requested behavior. Respect responsive bounds. Sample values do not prescribe game rules. |
+| Layout, Figma, artwork or visual reference | [Establish its authority](../../gamedev-pipeline/references/visual-sources.md#establish-the-reference) per property. Audit the source against itself, governing rules, project and actual data. [Resolve discrepancies](../../gamedev-pipeline/references/visual-sources.md#resolve-discrepancies) before asking. |
 | Prototype, recording or build | Identify version, starting state, action and observable consequence. Consider timing, interruptions and the next possible action. Distinguish current behavior, target, placeholder and defect. A still frame cannot establish an interaction. Use only permitted inspection. |
 | Code, data, configuration or save | Trace the loaded version to its consumer. Check identifiers, overrides, units, defaults and fallbacks. Try a relevant boundary missing from the sample. [Test a consequential assumption on real records](../../gamedev-pipeline/references/behavior-and-acceptance.md#use-supplied-data). Distinguish format support, supplying content and creating tools. |
 

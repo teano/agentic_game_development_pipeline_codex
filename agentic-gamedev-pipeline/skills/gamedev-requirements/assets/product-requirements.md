@@ -12,6 +12,8 @@ Keep stable IDs or locators. Group related rules. State each condition, action, 
 
 Distinguish earlier decisions from clear source-derived scope offered for first adoption with approval of this version. Use the existing provenance convention or a short source note. Keep the final wording accurate after approval without rewriting the approved bytes. Record the actor and boundaries of delegated choices.
 
+For visual scope keep versioned references and governing properties, approved differences with their basis, and how to observe the result. Distinguish open choices from checks that need execution.
+
 ## Project context
 
 Cite the applicable rule, active system or style example and the gap the change must address where relevant. Keep supporting project facts separate from commitments. Preserve the existing owner and relevant interaction limits. Leave implementation design and detailed test procedures downstream.

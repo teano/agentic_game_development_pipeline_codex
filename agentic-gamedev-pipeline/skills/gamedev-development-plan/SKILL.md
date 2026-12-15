@@ -21,6 +21,8 @@ Investigate uncertainty that changes the approach or ordering; delegate bounded 
 
 For local work as well as boundary changes, carry the verified [project fit](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) into the affected unit. Point workers to the existing owner, integration example, style constraints and behavior to preserve. Plan only the actual gap.
 
+For visual scope [plan early and final comparisons](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement) with explicit reference states, approved differences and evidence. Schedule the first before repeating a shared design.
+
 For a boundary change, carry the [architecture decisions](../gamedev-pipeline/references/architecture-review.md)
 into the affected units and checks. Plan the first integrated route early
 enough to check its real dependency and file layout before dependent work

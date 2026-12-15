@@ -188,6 +188,36 @@ class SkillPackageTests(unittest.TestCase):
             dispositions,
         )
 
+    def test_visual_guidance_reaches_each_responsible_stage(self) -> None:
+        reference = (SKILLS / "gamedev-pipeline/references/visual-sources.md").resolve()
+        routes = {
+            "gamedev-requirements/SKILL.md": {"audit-before-the-interview"},
+            "gamedev-requirements/references/collection-and-interview.md": {
+                "establish-the-reference", "resolve-discrepancies",
+            },
+            "gamedev-requirements/references/implementation-readiness-review.md": {
+                "audit-before-the-interview",
+            },
+            "gamedev-orchestrator/SKILL.md": {"resolve-discrepancies"},
+            "gamedev-specification/SKILL.md": {"prepare-and-implement"},
+            "gamedev-development-plan/SKILL.md": {"prepare-and-implement"},
+            "gamedev-engineer/SKILL.md": {"prepare-and-implement"},
+            "gamedev-pipeline/SKILL.md": {"compare-the-candidate"},
+            "gamedev-qa/SKILL.md": {"compare-the-candidate"},
+            "gamedev-refinement/SKILL.md": {"compare-the-candidate"},
+        }
+        for name, needed in routes.items():
+            with self.subTest(source=name):
+                source = SKILLS / name
+                links = MARKDOWN_LINK.findall(source.read_text(encoding="utf-8"))
+                actual = {
+                    unquote(urlsplit(link).fragment)
+                    for link in links
+                    if not urlsplit(link).scheme
+                    and (source.parent / unquote(urlsplit(link).path)).resolve() == reference
+                }
+                self.assertFalse(needed - actual, f"Missing visual workflow links in {name}")
+
     def test_bundle_version_is_identified(self) -> None:
         version = (BUNDLE / "VERSION").read_text(encoding="utf-8").strip()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")

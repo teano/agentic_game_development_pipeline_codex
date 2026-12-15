@@ -19,6 +19,8 @@ Start each reader in a fresh read-only context separate from the author, researc
 
 Trace material promises from the inputs to the PRD. Trace each addition, restriction, exception or removal, including one hidden in a test, back to authority. Keep prior decisions separate from proposals for first adoption. Apply the [behavior and acceptance checks](../../gamedev-pipeline/references/behavior-and-acceptance.md) to consequential paths. Use the shortest concrete case that could refute the claim.
 
+For visual inputs independently [audit the source](../../gamedev-pipeline/references/visual-sources.md#audit-before-the-interview) across the same three directions before comparing the draft. Challenge both silent redesign and literal reproduction of source defects. Give the owner the actual conflicting state or transition, the governing rule and what must still match.
+
 ### Player and product
 
 Recover the intended experience, permissions and constraints. Walk normal progression and a meaningful interruption or return from the state the preceding action actually produced. Find the first unreachable or ambiguous step. Check the actor, control, information, costs and usable rights at that instant. Verify earlier decisions and exclusions across affected states. Show the difference between competing outcomes and whether the inputs settle it.

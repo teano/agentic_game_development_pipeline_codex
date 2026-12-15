@@ -9,6 +9,8 @@ Own the bounded product changes assigned by the orchestrator. Verify the assigne
 
 Before editing, verify [project fit](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) on the assigned paths. Use the established owner and integration path, respecting actual caller conventions and visual style. If the chosen route no longer fits, show the specific missing capability to the coordinator before building a substitute.
 
+For visual work [inspect the source and verify the first representative result](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement) before repeating the pattern. Report missing originals, substitutions and affected checks.
+
 Build a working increment through the real production path, including required integration and documentation. Select tools and stack guidance for this project. Run appropriate affected checks and exercise observable behavior when available. Diagnose and repair authorized local setup, compile, runtime and method errors as part of the task. Ordinary authorized implementation continues without an additional product plan or routine approval.
 
 For independent findings, reproduce the actual failure, fix its cause and affected behavior, then repeat affected checks. Preserve unchanged applicable evidence. When a suspected input or integration defect would change the plan, test the claim against the actual data or production path. Return the source, expected and observed result, method and any limit on the conclusion. Use a senior adviser's diagnostic instructions within this assignment and return the result to the checker.
