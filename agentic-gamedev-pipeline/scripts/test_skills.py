@@ -218,6 +218,60 @@ class SkillPackageTests(unittest.TestCase):
                 }
                 self.assertFalse(needed - actual, f"Missing visual workflow links in {name}")
 
+    def test_verification_scope_reaches_run_owners(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = refs / "verification-scope.md"
+        for role, anchor in {
+            "development-plan": "before-a-costly-run",
+            "orchestrator": "coordinate-the-work",
+            "pipeline": "",
+            "engineer": "",
+            "qa": "",
+            "refinement": "",
+        }.items():
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((scope.resolve(), anchor), self.local_routes(owner))
+        self.assertIn(
+            ((refs.parent / "SKILL.md").resolve(), "persist-through-recoverable-failures"),
+            self.local_routes(scope),
+        )
+
+    def test_spatial_and_ui_routing(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        policy = refs / "agent-model-policy.md"
+        layout = refs / "spatial-layout.md"
+        routes = {
+            "requirements": (layout, "identify-the-affected-rule"),
+            "specification": (layout, "design-and-test-the-mapping"),
+            "development-plan": (layout, "build-a-representative-path-first"),
+            "engineer": (layout, "build-ui-from-shared-rules"),
+            "qa": (layout, "verify-the-integrated-result"),
+            "pipeline": (layout, "build-a-representative-path-first"),
+        }
+        for name, (destination, anchor) in routes.items():
+            src = SKILLS / f"gamedev-{name}/SKILL.md"
+            with self.subTest(stage=name):
+                self.assertIn((destination.resolve(), anchor), self.local_routes(src))
+        for name in ("pipeline", "orchestrator", "refinement"):
+            src = SKILLS / f"gamedev-{name}/SKILL.md"
+            with self.subTest(coordinator=name):
+                self.assertIn(
+                    (policy.resolve(), "spatial-and-interface-assignments"), self.local_routes(src)
+                )
+        self.assertIn(
+            ((refs.parent / "SKILL.md").resolve(), "persist-through-recoverable-failures"),
+            self.local_routes(layout),
+        )
+
+    @staticmethod
+    def local_routes(source: Path) -> set[tuple[Path, str]]:
+        return {
+            ((source.parent / unquote(url.path)).resolve(), unquote(url.fragment))
+            for link in MARKDOWN_LINK.findall(source.read_text(encoding="utf-8"))
+            if not (url := urlsplit(link)).scheme
+        }
+
     def test_bundle_version_is_identified(self) -> None:
         version = (BUNDLE / "VERSION").read_text(encoding="utf-8").strip()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
@@ -264,6 +318,11 @@ class SkillPackageTests(unittest.TestCase):
             ("known CLI", "gpt-6-luna", "low"),
             ("verified example", "gpt-6-luna", "medium"),
             ("game logic", "gpt-6.2-sol", "medium"),
+            ("spatial mapping", "gpt-6.3-astra", "xhigh"),
+            ("shared UI architecture", "gpt-6.3-astra", "xhigh"),
+            ("repeated repair failure", "gpt-6.3-astra", "xhigh"),
+            ("regression caused by a repair", "gpt-6.3-astra", "xhigh"),
+            ("UI integration", "gpt-6.2-sol", "high"),
             ("specified layout", "gpt-6.1-terra", "medium"),
             ("specified views", "gpt-6.1-terra", "low"),
             ("bounded integration", "gpt-6.2-sol", "high"),

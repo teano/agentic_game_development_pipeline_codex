@@ -19,7 +19,7 @@ Choose routine technical details within the authorized scope. Return a material 
 
 Apply the [project fit check](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) to local changes as well. Verify the proposed integration against the actual contract and existing consumers. Where no consumer exists yet, identify the intended caller and the check at first integration. Preserve project style and the behavior already supplied. Explain any concrete limitation that requires another mechanism. Trace each new user-visible effect to an approved decision. If the design quietly removes a supported path or changes the meaning of an accepted rule, resolve that difference before proceeding.
 
-For visual obligations [map targets to actual resources and integration](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement). Preserve the approved differences and verify that the design can express them.
+For visual obligations [map targets to actual resources and integration](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement). Preserve the approved differences and verify that the design can express them. For spatial changes [derive and test the mapping](../gamedev-pipeline/references/spatial-layout.md#design-and-test-the-mapping) with actual limiting inputs. Preserve the decisions and unresolved runtime checks in the specification.
 
 For a new module, changed state owner, cross-module link or public boundary,
 trace the design against the [architecture review baseline](../gamedev-pipeline/references/architecture-review.md).

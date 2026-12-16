@@ -21,7 +21,7 @@ Investigate uncertainty that changes the approach or ordering; delegate bounded 
 
 For local work as well as boundary changes, carry the verified [project fit](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) into the affected unit. Point workers to the existing owner, integration example, style constraints and behavior to preserve. Plan only the actual gap.
 
-For visual scope [plan early and final comparisons](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement) with explicit reference states, approved differences and evidence. Schedule the first before repeating a shared design.
+For visual scope [plan early and final comparisons](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement) with explicit reference states, approved differences and evidence. Schedule the first before repeating a shared design. [Separate shared risks and stage a representative path](../gamedev-pipeline/references/spatial-layout.md#build-a-representative-path-first) before dependent work. Identify the owner, checks and handoff for each boundary.
 
 For a boundary change, carry the [architecture decisions](../gamedev-pipeline/references/architecture-review.md)
 into the affected units and checks. Plan the first integrated route early
@@ -32,6 +32,8 @@ and project. Include a representative next variant when extensibility is require
 Use the project's plan convention. The optional [outline](assets/development-plan.md) illustrates useful content, not a heading schema. Add detail at risky seams and dependencies; avoid a second specification, universal manifest or prescribed test implementation.
 
 Explain the concrete approach using inspected project locations and interfaces. Name necessary integrations and important engineering choices with their basis. Respect specification responsibilities and explicit boundaries. Prefer extending established behavior over introducing architecture the feature does not need. Likely filenames are estimates unless they are actual user-imposed write limits.
+
+For new plans, separate independently demonstrable outcomes when one could be checked and used while another is still being built. Keep tightly coupled work together. Identify [which checks can share a run](../gamedev-pipeline/references/verification-scope.md#before-a-costly-run) and which changes would reopen a completed outcome.
 
 Arrange coherent work in dependency order. A small feature may be one unit; larger features benefit from increments with a dependable behavior/interface for the next unit. Use sequential ownership for coupled files or mutable scenes. A technical enabler is a valid increment when its immediate dependent behavior and verification are clear. Arbitrary file/layer splits are insufficient handoffs. Sequential ownership limits parallel mutation; it does not permit agent reuse across slices.
 
@@ -44,7 +46,7 @@ For each increment, make these facts clear:
 
 For an established operation, a verified example or check locator can be sufficient. At an uncertain seam, state the question the worker must resolve and the observation that distinguishes the outcomes. If an early check uses a substitute, identify where the real dependency becomes available for acceptance. The implementation owner chooses models at dispatch.
 
-Plan a fresh Engineer and independent QA/checker for every development slice or coherent implementation unit, regardless of its name; any separate reviewer or specialist actually needed is also new to that unit. Preserve the approved plan's unit boundaries, including unstarted units; do not merge or rename units to bypass fresh teams because files are coupled, scope is small or reuse is convenient. Explicitly user-authorized plan changes remain valid. Make compact factual handoffs and relevant primary sources sufficient for workers without inherited root/prior-slice transcripts. Transfer ownership only after previous writes/jobs and runtime operations are quiescent, preserving the runtime instance and code/WIP. Same-slice debugging and repair stay with that team.
+Plan a fresh Engineer and independent QA/checker for every development slice or coherent implementation unit, regardless of its name; any separate reviewer or specialist actually needed is also new to that unit. Preserve the approved plan's unit boundaries, including unstarted units; do not merge or rename units to bypass fresh teams because files are coupled, scope is small or reuse is convenient. Explicitly user-authorized plan changes remain valid. Make compact factual handoffs and relevant primary sources sufficient for workers without inherited root/prior-slice transcripts. Transfer ownership only after previous writes/jobs and runtime operations are quiescent, preserving the runtime instance and code/WIP. Same-slice debugging and repair stay with that team. A changed operation may require a qualified specialist within the same unit.
 
 Map all original requirements, acceptance criteria, constraints and specification or documentation obligations to work and checks by stable ID or locator. Retain obligations outside authorized execution with the missing action and owner when known. Cross-increment criteria need an integrated result.
 
