@@ -265,6 +265,14 @@ class SkillPackageTests(unittest.TestCase):
             self.local_routes(scope),
         )
 
+    def test_visual_comparison_helper_is_reachable(self) -> None:
+        owner = SKILLS / "gamedev-pipeline"
+        guide = owner / "references/visual-sources.md"
+        compare = guide.read_text(encoding="utf-8").split("## Compare the candidate", 1)[1]
+        helper = owner / "scripts/compare_visual.py"
+        self.assertIn("../scripts/compare_visual.py", MARKDOWN_LINK.findall(compare))
+        self.assertTrue(helper.is_file())
+
     def test_spatial_and_ui_routing(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         policy = refs / "agent-model-policy.md"

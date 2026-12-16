@@ -46,7 +46,7 @@ For each development slice or coherent implementation unit of the approved plan:
 
 Supply [project fit](references/architecture-review.md#fit-the-current-project) to both workers. Confirm the owner, active caller, configuration, style and protected behavior. For changed boundaries include [architecture criteria](references/architecture-review.md), dependency direction, integration and paths. Resolve ownership conflicts and check the first integrated route before dependent work. Recheck affected boundaries at delivery.
 
-For visual work give both workers the governing reference and scoped differences. Require [comparison evidence](references/visual-sources.md#compare-the-candidate) for acceptance. [Route spatial and UI work](references/agent-model-policy.md#spatial-and-interface-assignments) at dispatch and when the cause changes. Prove the [first integrated path](references/spatial-layout.md#build-a-representative-path-first) before extending it.
+For visual work give both workers the governing reference and scoped differences. Require [comparison evidence](references/visual-sources.md#compare-the-candidate) for acceptance. Reuse pairs only within their verified scope. [Route spatial and UI work](references/agent-model-policy.md#spatial-and-interface-assignments) at dispatch and when the cause changes. Prove the [first integrated path](references/spatial-layout.md#build-a-representative-path-first) before extending it.
 
 If an obligation lacks planned work, retain it and organize necessary technical work within the actual permissions. Refine tasks without changing product scope. A real contradiction or required boundary change needs its responsible decision; record its actual source and never infer one from silence or a workaround.
 
