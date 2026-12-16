@@ -70,9 +70,10 @@ class SkillPackageTests(unittest.TestCase):
         for document in documents:
             for match in MARKDOWN_LINK.finditer(document.read_text(encoding="utf-8")):
                 href = match.group(1).strip().strip("<>")
-                if urlsplit(href).scheme or href.startswith("#"):
+                if urlsplit(href).scheme:
                     continue
-                target = (document.parent / unquote(href.split("#", 1)[0])).resolve()
+                path = unquote(urlsplit(href).path)
+                target = (document.parent / path).resolve() if path else document.resolve()
                 with self.subTest(document=document.relative_to(REPOSITORY), href=href):
                     self.assertTrue(target.is_relative_to(REPOSITORY))
                     self.assertTrue(target.is_file(), f"Missing local reference: {target}")
@@ -201,7 +202,7 @@ class SkillPackageTests(unittest.TestCase):
             "gamedev-orchestrator/SKILL.md": {"resolve-discrepancies"},
             "gamedev-specification/SKILL.md": {"prepare-and-implement"},
             "gamedev-development-plan/SKILL.md": {"prepare-and-implement"},
-            "gamedev-engineer/SKILL.md": {"prepare-and-implement"},
+            "gamedev-engineer/SKILL.md": {"prepare-and-implement", "compare-the-candidate"},
             "gamedev-pipeline/SKILL.md": {"compare-the-candidate"},
             "gamedev-qa/SKILL.md": {"compare-the-candidate"},
             "gamedev-refinement/SKILL.md": {"compare-the-candidate"},
@@ -217,6 +218,33 @@ class SkillPackageTests(unittest.TestCase):
                     and (source.parent / unquote(urlsplit(link).path)).resolve() == reference
                 }
                 self.assertFalse(needed - actual, f"Missing visual workflow links in {name}")
+
+    def test_shared_integration_rules(self) -> None:
+        implementation = SKILLS / "gamedev-pipeline/SKILL.md"
+        roles = ("orchestrator", "development-plan", "engineer", "refinement")
+        routes = [SKILLS / f"gamedev-{role}/SKILL.md" for role in roles]
+        routes.extend(
+            implementation.parent / "references" / name
+            for name in ("spatial-layout.md", "agent-model-policy.md")
+        )
+        for owner in routes:
+            with self.subTest(owner=owner):
+                self.assertIn(
+                    (implementation.resolve(), "assign-an-integrated-outcome"),
+                    self.local_routes(owner),
+                )
+
+    def test_setup_and_evidence_rules(self) -> None:
+        scope = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()
+        for role, anchor in (
+            ("engineer", "prepare-the-environment"),
+            ("pipeline", "prepare-the-environment"),
+            ("pipeline", "recover-a-failed-check"),
+            ("qa", "check-the-evidence"),
+            ("refinement", "check-the-evidence"),
+        ):
+            with self.subTest(role=role, anchor=anchor):
+                self.assertIn((scope, anchor), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
 
     def test_verification_scope_reaches_run_owners(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"

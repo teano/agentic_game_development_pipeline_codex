@@ -35,9 +35,9 @@ For visual work retain the [approved reference and exceptions](../gamedev-pipeli
 
 Authority to approve is not approval. Require an actual actor who reads the full current artifact, satisfies the stage's required independent reading and explicitly accepts its exact bytes. A draft, worker success or favorable review alone cannot become an approval record. The root verifies real handoffs; it does not fabricate records or bypass stage owners, checks or corrections.
 
-Use [progress and handoff decisions](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work) when a result arrives or instructions change. Let Implementation manage individual runs.
+Apply [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Implementation owns workers and individual runs. The parent acts on scope changes, consequential conflicts, blockers and stage results. Keep decisions and primary locators in the shared note. Avoid mirroring worker traffic or maintaining a second progress loop.
 
-Keep Implementation's fresh Engineer and independent QA/checker for every development slice, its approved unit boundaries and same-slice repair team. Hand off a newly identified operation within that unit when the assignment policy requires a different specialist. Acceptance-only units and final integrated acceptance require a fresh independent checker uninvolved in earlier slices. If the last planned unit already supplies that acceptance on the current candidate, consume it once without duplicate final QA. Do not replace real required interaction with compilation, screenshots or slice PASS reports.
+Preserve approved boundaries, fresh teams per unit and same-unit repairs under [Implementation ownership](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Consume a valid final acceptance once. Never substitute slice reports for required interaction.
 
 Before accepting the Implementation handoff, verify the [final integrated acceptance](../gamedev-pipeline/SKILL.md#final-integrated-acceptance) evidence and the [final architecture review](../gamedev-pipeline/SKILL.md#final-architecture-review) verdict for the delivered candidate. The Implementation owner keeps the reviewer through repairs and returns its verdict. The full-cycle parent consumes that review once.
 
@@ -47,7 +47,7 @@ Return a material product gap, contradiction or new scope to the Requirements ow
 
 Use one existing brief current note/WIP at the project's evidence location for cycle recovery, extending it only when needed. Retain authority and source/approval locators, current stage/unit, candidate/evidence, remaining obligations, actual owner/runtime state and next action. Keep large output at its primary locator; do not copy transcripts or introduce parallel state documents, JSON gates, resets or a second controller. After compaction/restart, reconcile that note with actual artifacts, agent/process state and runtime before continuing. Resuming the same confirmed cycle with valid source/approval bindings preserves its human checkpoint; do not repeat the interview or request approval again merely because context was compacted or restarted.
 
-Keep one writer for shared files and one operator for a mutable runtime. Finish pending mutations and confirm the previous owner's writes/jobs/runtime operations are quiescent before transferring ownership. Preserve needed runtime instances, code and WIP. Do not reset useful work or stop unrelated user sessions. Recover feasible technical failures through the responsible owner; stop dependent work only for a real unresolved decision/access requirement, explicit stop or actual execution limit. Missing evidence remains missing.
+Respect exclusive checkout and runtime ownership through handoffs. Preserve work and user sessions. Recover technical failures through the responsible owner. Stop dependent work only for a real decision or access gap, explicit stop or execution limit.
 
 ## Complete the cycle
 

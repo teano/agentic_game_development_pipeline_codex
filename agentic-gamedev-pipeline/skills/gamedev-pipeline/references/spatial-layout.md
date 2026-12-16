@@ -22,7 +22,7 @@ For example, if one edge of a usable interval moves by 2d while the opposite edg
 
 ## Build a representative path first
 
-Plan by shared causes, dependencies and independent observations. Separate spatial mapping, shared UI components, screen behavior, motion and effects when they have distinct risks. Preserve approved units. Within an existing unit stage bounded assignments and checks without adding approval gates or merging responsibilities.
+Keep projection, layout, motion and input together in the first working example where they interact. Distinguish their risks and owners. Use the [integration assignment](../SKILL.md#assign-an-integrated-outcome) within approved units without adding approval gates.
 
 Before scaling implementation, test a representative integrated path that exercises the risk. Use the actual camera stack or equivalent, a real consumer, a limiting content case and the affected layout transition. Compare predicted and observed anchors, occupied bounds and effective input at both ends and during the change. Verify the return path. Check a materially different supported aspect and applicable reserved space. If the runtime is unavailable, preserve the unverified dependency and advance only work independent of it.
 

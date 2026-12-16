@@ -12,6 +12,8 @@ Explain the sufficient approach using inspected extension points, responsibiliti
 
 ## Ordered work
 
+Locate the earliest end-to-end result with its actual presentation or intended consumer. Show what can proceed independently, where results join and what evidence a change would invalidate.
+
 For a changed boundary, identify the owner, dependency direction, integration
 point and affected paths in the relevant unit. Place its first integrated check
 before dependent work repeats the design.
