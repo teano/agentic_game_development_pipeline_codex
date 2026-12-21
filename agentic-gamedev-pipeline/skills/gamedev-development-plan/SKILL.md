@@ -25,11 +25,11 @@ Plan checks for [motion and sound](../gamedev-pipeline/references/motion-and-sou
 
 Carry [architecture decisions](../gamedev-pipeline/references/architecture-review.md) into affected units. Verify real dependencies and file placement on the first path. Include a next variant when extensibility is required.
 
-Use the project convention. The optional [outline](assets/development-plan.md) illustrates content. Explain material choices using inspected locations and interfaces. Respect design boundaries without duplicating the specification. Extend existing behavior where possible. Distinguish estimated paths from actual limits.
+Follow project conventions. The optional [outline](assets/development-plan.md) illustrates content. Ground choices in inspected locations and interfaces. Preserve design boundaries, extend existing behavior and distinguish estimates from actual limits.
 
-Optimize time to a verified result across the whole plan. Expose the assumption most likely to cause rework before copying it. Start with a complete path through real owners, including presentation, action, feedback and return where applicable. Exercise tool output in its intended consumer. Separate setup from acceptance.
+Plan the earliest complete path through real owners, including presentation, action, feedback and return where applicable. Exercise tool output in its consumer. Separate setup from acceptance. Put the check most likely to prevent rework in the first feasible unit before dependent work copies the decision. Reuse valid proof or move a planned check forward. Skip extra trials when applicable evidence suffices.
 
-One unit may suffice. Keep coupled behavior together. Split independently usable outcomes. Give technical prerequisites an immediate consumer and check. Shorten sequential dependencies and avoid needless handoffs. For parallel work identify independent writes, prerequisites, integration order and owner. Combine [compatible observations](../gamedev-pipeline/references/verification-scope.md#before-a-costly-run) to avoid costly restarts. Identify safe parallel preparation and what invalidates evidence. Never narrow required coverage for speed.
+Keep coupled work together. Split independently usable results. Give prerequisites an immediate consumer and check. Identify parallel preparation, independent writes, dependencies, integration order and owner. Combine [compatible observations](../gamedev-pipeline/references/verification-scope.md#before-a-costly-run) and name what invalidates them. Never narrow required coverage for speed.
 
 For each increment, make these facts clear:
 
@@ -54,7 +54,7 @@ Plan final acceptance on the whole integrated feature, including the actual user
 
 At final handoff account for both [integrated acceptance](../gamedev-pipeline/SKILL.md#final-integrated-acceptance) of the required user flow and the [final architecture review](../gamedev-pipeline/SKILL.md#final-architecture-review). Implementation assigns one dedicated reviewer for the complete feature and retains it through repairs. This check applies within the final handoff of existing plans as well.
 
-Review the complete plan against its inputs for feasibility, early results, dependencies, parallel integration, coverage, exclusions and final behavior. Obtain a fresh independent plan review when explicitly required or when a separate reading of a complex or consequential plan could reveal a material gap. Provide the PRD, specification, project evidence and plan. Walk each high-risk scenario in order. Can each setup reach its expected result? Could a neighboring defect or a late observation hide failure? Challenge unnecessary waits or rework without expanding scope. Recheck corrections and dependent cases against the prior version and approved inputs.
+Check feasibility, dependencies, parallel integration, coverage, exclusions and final behavior against the inputs. Obtain a fresh independent review when required or when a separate reading of a complex or consequential plan could reveal a material gap. Provide the PRD, specification, project evidence and plan. Walk risky scenarios in order. Can setup reach the condition? Could timing or another defect hide failure until after dependent work? Remove unnecessary waits. Recheck corrections and dependencies against the previous plan and approved inputs.
 
 Freeze the checked plan, compute its SHA-256 and obtain actual approval using the shared authority procedure. Exercise already delegated approval when it covers this artifact. Without applicable approval, deliver the concrete complete plan and exact SHA for the responsible decision. Preserve its PRD/SPEC bindings and name the durable approval record. Do not infer approval from worker success or upstream readiness.
 

@@ -19,7 +19,7 @@ Build a compact coverage view of all original requirements, acceptance criteria,
 
 ## Own the development loop
 
-The implementation orchestrator owns routing, evidence decisions and escalation. Delegate detailed investigation and reproduction. Review primary evidence, authority, candidate identity and handoffs.
+The implementation orchestrator owns routing, evidence decisions and escalation. Delegate investigation and reproduction. Verify material conclusions, authority, candidate and handoffs against primary evidence. Repeat for a concrete gap, changed conditions or required checks, including explicit reruns.
 
 Use real subagents. Keep the implementation coordinator across units. Each approved product implementation unit gets newly created Engineer and independent checker instances, regardless of its name. For acceptance-only work follow [final integrated acceptance](#final-integrated-acceptance). Additional specialists must also be new to that unit. Preserve all approved boundaries, including unstarted units, unless the user authorizes a plan change. Renaming, resuming or compacting a worker does not make it fresh.
 
@@ -68,7 +68,7 @@ Treat a suspected contradiction as an open question until the responsible worker
 
 For a repeated failure or before a risky repair, obtain a narrow independent read-only diagnosis under the [operation policy](references/agent-model-policy.md#spatial-and-interface-assignments). Escalate at the latest when two substantive fixes have failed to restore the same obligation, or immediately when a repair breaks another required state or contract. Count attempts across revisions, agents and restarts. A retry without a change is not a new fix. Carry the symptom, attempted causes, actual results and affected neighbors in the existing note.
 
-Pause speculative edits to that mechanism. Give the adviser criteria, reproduction, attempts, candidate changes and measurements. Ask for the first divergence, competing explanation, distinguishing test and correction boundary. Return a settled repair to the qualified engineer. Reassign only if the remaining decision requires it. The checker repeats failing and affected neighboring cases. Preserve approvals and unaffected work. Route scope changes to their owner.
+Pause speculative edits to that mechanism. Give the adviser criteria, reproduction, attempts, changes and measurements. Ask for the first divergence, competing explanation, distinguishing test and repair boundary. Return settled repairs to the qualified engineer. Reassign for a changed need or unrecoverable context, never for elapsed time alone. The checker repeats failing and affected neighboring cases. Preserve approvals and unaffected work. Route scope changes to their owner.
 
 For infrastructure failures [recover the check](references/verification-scope.md#recover-a-failed-check). Prefer readiness signals and bounded waits. Preserve isolation, pending-command checks, cleanup and user-data protections.
 
@@ -78,11 +78,11 @@ A lost worker or report formatting issue does not justify abandoning authorized 
 
 ## Keep recoverable context and current evidence
 
-Maintain one brief current note in the project's authorized evidence area; reuse its convention. Include source/approval locators, checkout/base and local candidate state, execution limits, coverage/evidence links, accepted/current units, open findings, important engineering decisions, actual agent/runtime ownership and concrete next action. Keep large outputs at their original paths. Update at meaningful handoffs and before an uncertain action would be unsafe to repeat.
+Keep one brief recovery note in the authorized project location. Update what changes at decisions, handoffs and before unsafe repeats. Retain source and approval links, checkout/base, candidate, limits, coverage, accepted and current units, open findings, decisions, active agents, write and runtime ownership, and next action. Link durable evidence instead of retelling trials. Keep irreplaceable observations inline.
 
-After compaction/restart or worker loss, reconcile the note with current files, criteria, check results and actual agent/process/runtime state. Confirm old writes stopped before replacement dispatch. Recover stale notes from these facts without resetting useful WIP or replaying a remembered command blindly. A note saying `done` provides no acceptance itself.
+After compaction, restart or worker loss, reconcile the note with files, criteria, evidence and live agent/process state. Establish the outcome of uncertain actions before repeating them. Preserve WIP. Confirm writes stopped before replacement. A recorded verdict alone proves nothing.
 
-Evidence identifies the tested checkout/state, relevant configuration, command/tool or input actions, expected/observed results and useful output/capture locators. Bind uncommitted evidence to a recorded source snapshot/diff and base revision; committing is not a prerequisite. Relevant later changes invalidate affected evidence until rechecked. A changed source/approval binding returns its concrete issue to the proper owner, preserving useful unaffected work.
+Evidence binds checkout/state, configuration, actions, expected and actual results to primary outputs. Identify uncommitted changes by snapshot or diff and base revision without requiring a commit. Recheck claims invalidated by changes. Return source or approval drift to its owner. Preserve unaffected work.
 
 ## Complete the authorized result
 

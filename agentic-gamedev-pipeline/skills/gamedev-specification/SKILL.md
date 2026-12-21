@@ -34,7 +34,7 @@ Make the following clear where they matter to this feature:
 - Show how to fulfill and verify each obligation, including documentation and cross-cutting constraints. Preserve the approved comparison basis and coverage. State how to observe the decisive result. Do not turn an example into a tolerance or a technical workaround into a new product rule. Route a missing product decision back to Requirements.
 - Genuine prerequisites, technical uncertainty and explicit exclusions; separate selected technical choices from product decisions still needed.
 
-Scale detail to risk. A small change can use a short design. Preserve mandated methods and interfaces. Avoid inventories, empty sections and a second PRD. Do not invent product semantics. Where an unverified assumption could force rework, challenge the proposed design against a simpler extension and its downstream cost. Keep only the decisive tradeoff and the earliest observation that could overturn it. Specify exact contracts or examples where needed.
+Scale detail to risk. Preserve mandated methods and interfaces. Avoid inventories, empty sections, duplicated requirements and invented product rules. If an assumption could force rework, consider a simpler extension and its downstream cost. Identify the earliest observation that could disprove the assumption even when a typical case passes, and which decision would change. Leave runtime proof to implementation. Use exact contracts or examples where needed.
 
 ## Check and correct the current artifact
 

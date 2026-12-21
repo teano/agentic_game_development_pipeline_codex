@@ -35,7 +35,7 @@ Preserve criteria for [motion and sound](../gamedev-pipeline/references/motion-a
 
 Authority to approve is not approval. Require an actual actor who reads the full current artifact, satisfies the stage's required independent reading and explicitly accepts its exact bytes. A draft, worker success or favorable review alone cannot become an approval record. The root verifies real handoffs; it does not fabricate records or bypass stage owners, checks or corrections.
 
-Use [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Implementation manages its workers, runs and evidence. Act on scope changes, conflicts, blockers and stage results. Verify material conclusions from primary sources without shadowing runs, polling workers or maintaining a second log.
+Use [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Implementation manages workers, runs and evidence. Act on scope changes, conflicts, blockers and stage results. Verify material conclusions against primary sources without shadowing runs or relaying unchanged reports.
 
 Preserve approved boundaries, fresh teams per unit and same-unit repairs under [Implementation ownership](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Consume a valid final acceptance once. Never substitute slice reports for required interaction.
 
@@ -45,7 +45,7 @@ Before accepting the Implementation handoff, verify the [final integrated accept
 
 Return a material product gap, contradiction or new scope to the Requirements owner and user. Obtain the needed decision, current PRD revision and human approval before dependent work resumes, then reassess affected downstream sources and evidence. A required permission change needs its responsible user's decision. Preserve unrelated useful authorized work while resolving the issue. Routine technical design, implementation refinement, local setup and recoverable failures remain delegated work within the approved obligations; they do not create another product approval checkpoint.
 
-Use one existing brief current note/WIP at the project's evidence location for cycle recovery, extending it only when needed. Retain authority and source/approval locators, current stage/unit, candidate/evidence, remaining obligations, actual owner/runtime state and next action. Keep large output at its primary locator; do not copy transcripts or introduce parallel state documents, JSON gates, resets or a second controller. After compaction/restart, reconcile that note with actual artifacts, agent/process state and runtime before continuing. Resuming the same confirmed cycle with valid source/approval bindings preserves its human checkpoint; do not repeat the interview or request approval again merely because context was compacted or restarted.
+Use one shared [recovery note](../gamedev-pipeline/SKILL.md#keep-recoverable-context-and-current-evidence) for authority, stage and remaining obligations. No parallel state files, controller or reset. Reconcile actual artifacts, ownership and runtime after recovery. Valid unchanged bindings preserve this cycle's human checkpoint without another interview or approval.
 
 Respect exclusive checkout and runtime ownership through handoffs. Preserve work and user sessions. Recover technical failures through the responsible owner. Stop dependent work only for a real decision or access gap, explicit stop or execution limit.
 
