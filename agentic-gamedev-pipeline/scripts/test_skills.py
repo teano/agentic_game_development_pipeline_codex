@@ -219,6 +219,19 @@ class SkillPackageTests(unittest.TestCase):
                 }
                 self.assertFalse(needed - actual, f"Missing visual workflow links in {name}")
 
+    def test_motion_and_sound_guidance_reaches_affected_roles(self) -> None:
+        target = (SKILLS / "gamedev-pipeline/references/motion-and-sound.md").resolve()
+        sources = [
+            SKILLS / f"gamedev-{role}/SKILL.md"
+            for role in ("requirements", "orchestrator", "specification", "development-plan",
+                         "pipeline", "engineer", "qa", "refinement")
+        ]
+        for name in ("collection-and-interview", "implementation-readiness-review"):
+            sources.append(SKILLS / f"gamedev-requirements/references/{name}.md")
+        for source in sources:
+            with self.subTest(source=source.relative_to(SKILLS)):
+                self.assertIn((target, ""), self.local_routes(source))
+
     def test_shared_integration_rules(self) -> None:
         implementation = SKILLS / "gamedev-pipeline/SKILL.md"
         roles = ("orchestrator", "development-plan", "engineer", "refinement")

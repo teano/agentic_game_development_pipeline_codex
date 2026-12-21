@@ -47,7 +47,7 @@ Use [spatial guidance](spatial-layout.md#identify-the-affected-rule) wherever th
 
 ## Requirements assignments
 
-Use the [review procedure](../../gamedev-requirements/references/implementation-readiness-review.md#assign-the-review) to decide coverage from the task and project evidence. The owner chooses the route. The orchestrator checks coverage. The same role settings apply at every scope. The `Independent PRD reviewer` assignment covers a single reader, a generalist and each separate reader for player and product, project and integration, data and acceptance, or a fresh final PRD review when called for. Use separate fresh contexts for independent assignments. Reuse an assigned reader for its own corrections.
+Follow the [review procedure](../../gamedev-requirements/references/implementation-readiness-review.md#assign-the-review). The owner chooses coverage and the orchestrator verifies it. Use one independent PRD reviewer across all three directions at either scope. Start fresh, then reuse that reader for revisions and approval checks. A necessary replacement has the same settings.
 
 Do not combine a PRD review with authorship, research, technical specification or the final architecture review of the implementation. When an independent PRD assignment cannot run with its required settings, report the gap to the owner. Do not silently substitute a different role, model or effort, or reduce required coverage.
 

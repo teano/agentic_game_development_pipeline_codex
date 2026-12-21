@@ -1,6 +1,6 @@
 # Check behavior and acceptance
 
-Use the smallest real example that exposes a material difference. Work within the assigned scope and permissions. Keep useful evidence with the existing requirement or handoff. These checks do not require a separate document, approval or runtime launch.
+Use the smallest real example that exposes a material difference. Work within the assigned scope and permissions. Keep useful evidence with the existing requirement or handoff. Follow only relevant sections. No separate document, approval or runtime launch is required by this guide.
 
 ## Walk the actual path
 
@@ -24,6 +24,6 @@ Try to satisfy the written check while violating the intended result. Look for a
 
 - For a comparison, identify the reference, matching inputs and conditions, observations on each side, required invariants and allowed variation. If two results in one accepted category can differ materially, use a real example to test the boundary. Replay inputs through the normal consumer. Injecting computed outcomes can hide a broken path. For a group or time window, vary membership or order while preserving individual totals. Compare when the group qualifies with when each member qualifies. Check which event starts or resets the interval and whether an earlier result can carry over. Distinguish causes hidden behind the same result when they affect acceptance. An illustrative difference is not a maximum. An agreed reference or observable distinction may suffice. Do not invent a numeric target.
 - For a collection or repeated operation, distinguish a guarantee for every item from a representative demonstration. Set the required coverage from the obligation. A state may be unreachable on some items. For a duplicate action, choose a case where another guard would not also prevent the duplicate. Leave test selection and instrumentation to the plan when they cannot change the accepted outcome.
-- For a visible or timed effect, identify the moment and viewpoint that distinguish success from a plausible failure. Check the unaffected behavior as well. If a normal route and a fallback look identical, include an observation that distinguishes them.
+- For a visible, audible or timed effect, identify the moment and viewpoint that distinguish success from a plausible failure. Check the unaffected behavior as well. If a normal route and a fallback look identical, include an observation that distinguishes them.
 
 Keep the governing condition, consequence and basis in the product document during Requirements. Carry the distinguishing example into design, planned verification and actual observations when applicable. Later stages may improve a test without changing what the owner has agreed to accept.

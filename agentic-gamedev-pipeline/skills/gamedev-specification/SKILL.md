@@ -19,12 +19,9 @@ Choose routine technical details within scope. Distinguish settled decisions and
 
 Apply the [project fit check](../gamedev-pipeline/references/architecture-review.md#fit-the-current-project) to local changes as well. Verify the proposed integration against the actual contract and existing consumers. Where no consumer exists yet, identify the intended caller and the check at first integration. Preserve project style and the behavior already supplied. Explain any concrete limitation that requires another mechanism. Trace each new user-visible effect to an approved decision. If the design quietly removes a supported path or changes the meaning of an accepted rule, resolve that difference before proceeding.
 
-For visual obligations [map targets to actual resources and integration](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement). Trace one real state change through its owner, rendered result and input or return. Identify shared consumers, adaptation rules and observable failure. Preserve approved differences. For spatial changes [derive and test the mapping](../gamedev-pipeline/references/spatial-layout.md#design-and-test-the-mapping) with limiting inputs. Carry runtime-only questions forward.
+Define observable [motion and sound](../gamedev-pipeline/references/motion-and-sound.md) where required. For visual obligations [map targets to actual resources and integration](../gamedev-pipeline/references/visual-sources.md#prepare-and-implement). Trace one real state change through its owner, rendered result and input or return. Identify shared consumers, adaptation rules and observable failure. Preserve approved differences. For spatial changes [derive and test the mapping](../gamedev-pipeline/references/spatial-layout.md#design-and-test-the-mapping) with limiting inputs. Carry runtime-only questions forward.
 
-For a new module, changed state owner, cross-module link or public boundary,
-trace the design against the [architecture review baseline](../gamedev-pipeline/references/architecture-review.md).
-Record the relevant ownership, direction, composition and placement. Have the
-independent reader challenge those decisions before approving the specification.
+For new modules, state ownership changes, cross-module links or public boundaries, apply the [architecture baseline](../gamedev-pipeline/references/architecture-review.md). Record ownership, direction, composition and placement. Require an independent reader to challenge those decisions before approval.
 
 Use the project's specification format and one author for the canonical file. The stage owner may author directly or delegate bounded authoring; another writer starts only after ownership is safely transferred. Give delegated work the actual criterion text, relevant project evidence, existing design state and concrete write boundaries. Apply the [specification assignment rule](../gamedev-pipeline/references/agent-model-policy.md#specification-assignments) to the owner, delegated authors and independent readers.
 
@@ -37,7 +34,7 @@ Make the following clear where they matter to this feature:
 - Show how to fulfill and verify each obligation, including documentation and cross-cutting constraints. Preserve the approved comparison basis and coverage. State how to observe the decisive result. Do not turn an example into a tolerance or a technical workaround into a new product rule. Route a missing product decision back to Requirements.
 - Genuine prerequisites, technical uncertainty and explicit exclusions; separate selected technical choices from product decisions still needed.
 
-Scale detail to the actual risk. A small feature can use a short design; risky interfaces may need exact signatures, data examples or state transitions. Avoid an exhaustive class list, generic architecture, compulsory empty sections or a second PRD. Technical consequences may explain how a confirmed requirement will work; they must not add independently choosable product semantics. Preserve an explicitly required interface or method rather than replacing it for convenience.
+Scale detail to risk. A small change can use a short design. Preserve mandated methods and interfaces. Avoid inventories, empty sections and a second PRD. Do not invent product semantics. Where an unverified assumption could force rework, challenge the proposed design against a simpler extension and its downstream cost. Keep only the decisive tradeoff and the earliest observation that could overturn it. Specify exact contracts or examples where needed.
 
 ## Check and correct the current artifact
 

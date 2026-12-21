@@ -2,24 +2,24 @@
 
 ## Assign the review
 
-The Requirements owner chooses coverage from observed facts. Use the [PRD review roles](../../gamedev-pipeline/references/agent-model-policy.md#requirements-assignments). The owner keeps the only working PRD, resolves findings and speaks for the stage. Readers have no product authority.
+The Requirements owner chooses coverage from observed facts. Use the [PRD review roles](../../gamedev-pipeline/references/agent-model-policy.md#requirements-assignments). The owner keeps the only working PRD, resolves findings and speaks for the stage. The reader has no product authority.
 
 Use full coverage for a new game, interacting systems, changes to saved state, progression, economy or access, or a result that depends on reconciling interdependent sources. A request plus a working example alone does not imply interdependence. Use the local route only when a rule or active example establishes an isolated change, its consumers and what stays unchanged. If uncertain, use full coverage. Reassess whenever evidence changes.
 
-Use one independent reader for all three directions in order. With full coverage, require a distinct check in each direction and reconcile their interactions before concluding. For an isolated change the same reader can cover all three with one case that also checks an unaffected consumer or behavior.
+One independent reader covers all three directions. Decide whether implementing the PRD as written could still produce the wrong result. Combine related checks in any useful order. Full coverage requires a distinct case and conclusion for each direction. Reconcile their interactions. For isolated work one revealing case can cover all three if it also checks an unaffected consumer or behavior.
 
 ## Form an independent expectation
 
-Start each reader in a fresh read-only context separate from the author, researcher and other readers. Share the actual assignment, limits, applicable project rules and current sources, including prior decisions and the exact options they answered. Allow the reader to inspect primary evidence. Preserve legitimate ambiguity. No implementation, installation, runtime launch or access changes.
+Start the reader in a fresh read-only context separate from the author and researcher. Give the assignment, limits, project rules and primary sources, including prior decisions and the exact options answered. Preserve ambiguity. No implementation, installation, runtime launch or access changes.
 
-1. First ask for the expected outcomes or open alternatives, a material case that would distinguish them and the supporting locators. Withhold the draft under review, proposed answers, questions, research conclusions and peer findings. Identify any existing draft in the checkout to skip during this pass. If a necessary decision exists only there, supply its relevant prior wording with its status. Report missing evidence. A brief factual reply suffices.
+1. First ask for the expected outcomes or open alternatives, a material case that would distinguish them and the supporting locators. Withhold the draft under review, proposed answers, questions, research conclusions and other assessments. Identify any existing draft in the checkout to skip during this pass. If a necessary decision exists only there, supply its relevant prior wording with its status. Report missing evidence. A brief factual reply suffices.
 2. Then give the reader the current version, any relevant earlier text, the research evidence and the intended wording of the questions, including a decision to ask none. For chat-only work use the actual text in context. Compare independently before sharing competing assessments. Record which evidence was available if complete separation was impossible.
 
 ## Check three directions
 
 Trace material promises from the inputs to the PRD. Trace each addition, restriction, exception or removal, including one hidden in a test, back to authority. Keep prior decisions separate from proposals for first adoption. Apply the [behavior and acceptance checks](../../gamedev-pipeline/references/behavior-and-acceptance.md) to consequential paths. Use the shortest concrete case that could refute the claim.
 
-For visual inputs independently [audit the source](../../gamedev-pipeline/references/visual-sources.md#audit-before-the-interview) across the same three directions before comparing the draft. Challenge both silent redesign and literal reproduction of source defects. Give the owner the actual conflicting state or transition, the governing rule and what must still match.
+Before seeing the draft independently assess relevant [motion and sound](../../gamedev-pipeline/references/motion-and-sound.md) and [audit visual sources](../../gamedev-pipeline/references/visual-sources.md#audit-before-the-interview) across these directions. Challenge both silent redesign and literal reproduction of source defects. Give the owner the actual conflicting state or transition, the governing rule and what must still match.
 
 ### Player and product
 
@@ -41,7 +41,7 @@ After the independent comparison, [filter the actual questions](collection-and-i
 
 ## Close gaps in coverage
 
-For full coverage, once the first findings are in, ask the **same reader** to compare the independent expectations with the PRD and the evidence actually checked. Do this before the first interview or, if none is needed, before requesting approval. Use the existing question or correction pass when possible. Reuse an explicit comparison already supplied.
+For full coverage the same reader compares the independent expectations with the PRD and actual evidence after initial findings, before the first interview or, if none, before approval. Include this comparison in the first review response when possible. Request only missing coverage in a follow-up.
 
 Which material expectations lack evidence even in a direction that passed? Check only uncovered interactions where the outcome depends on several conditions. Include what is still owed if one effect commits and the next is interrupted. For each gap give the governing evidence, a concrete counterexample or the missing fact. If there are no gaps, say so briefly. Do not repeat earlier findings or require a new report.
 
@@ -71,12 +71,12 @@ Compare the exact question, reply and earlier wording with the affected current 
 
 Follow the changed rule to its producers, dependent actions, consumers and acceptance checks, including passages whose words stayed the same. What became possible, impossible or ambiguous? Replay the earlier case and one that would expose a lost guarantee. Keep unrelated evidence valid. Reopen affected coverage when the inputs, project facts or decisions change, even if the PRD did not.
 
-Have only the affected readers check the revision, newly possible states, corrections and changed questions. Reuse their contexts. If a reader is unavailable, reconstruct its affected coverage with a fresh reader before relying on it. Expand coverage when new dependencies appear.
+Reuse the reader for affected obligations, newly possible states, corrections and changed questions. If unavailable, reconstruct affected coverage with a fresh independent reader before relying on it. Expand coverage when new dependencies appear.
 
 ## Before approval
 
-Verify coverage of the exact candidate against the reader's earlier checks, including any previous [coverage gaps](#close-gaps-in-coverage). Resolve new findings under the same rules. Reuse valid evidence and the same reader.
+Verify independent coverage of the exact candidate against prior checks and [coverage gaps](#close-gaps-in-coverage). Reuse unchanged evidence. Return only uncovered or affected claims to the reader.
 
-The owner verifies independent coverage of the entire current version, including material sources, decisions, dependencies, reachable paths, project fit and decisive acceptance. Retain valid earlier checks for unchanged obligations. Reconcile all outstanding findings, including those absent from the last summary. Block approval if a required action is inaccessible, the accepted outcome cannot be distinguished from failure, essential evidence is missing or a consequential choice remains unresolved. Future execution checks and optional improvements do not.
+The owner checks all material sources, decisions, dependencies, reachable paths, project fit and decisive acceptance. Reconcile findings even if omitted from the latest summary. Block approval for inaccessible required actions, indistinguishable success and failure, missing essential evidence or unresolved consequential choices. Future execution checks and optional improvements do not block approval.
 
 If a required review is unavailable, state the gap, preserve completed work and continue independent tasks. Hold affected product questions and the approval request until checked. You may still request the missing access or input. An offer to approve early cannot cure the gap. After resolving it, obtain actual approval for the complete checked version under the stage's rules.
