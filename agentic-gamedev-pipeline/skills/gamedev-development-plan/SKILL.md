@@ -40,7 +40,7 @@ For each increment, make these facts clear:
 - Dependencies/prerequisites, interfaces/state that must change together and the result consumed by later work.
 - Known check/tool or input procedure, expected outcome, needed environment and restrictions. Include failure/repeat/exit behavior when the sources or integration require it.
 
-For an established operation, a verified example or check locator can be sufficient. At an uncertain seam, state the question the worker must resolve and the observation that distinguishes the outcomes. If an early check uses a substitute, identify where the real dependency becomes available for acceptance. The implementation owner chooses models at dispatch.
+Use established examples. For uncertain seams identify the unresolved decision and distinguishing observation. Name where substitutes give way to a real dependency. Plan by capability and independence. Leave model and effort to [dispatch](../gamedev-pipeline/references/agent-model-policy.md#action-rules) except explicit user pins.
 
 Plan a fresh Engineer and independent checker per development unit. Use the [implementation ownership rules](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome) for split work and handoffs. Preserve approved unit boundaries and qualified same-unit repair teams. Provide primary locators so workers can start without previous transcripts.
 

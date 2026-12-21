@@ -9,7 +9,7 @@ Check a candidate you did not author. Verify the assigned checkout, feature and 
 
 Keep persistent product source/assets read-only. You may build, run and operate the product within the issued permission and runtime ownership, including real user input. Put test outputs/captures in the permitted evidence area. If the tool would persist changes to the candidate, coordinate with its writer before doing so; inspect incidental output rather than adopting it silently.
 
-Check required behavior and concrete regressions using the prescribed identities, methods and scope. Inspect the active path and decisive assertions. Exercise the real required interaction and outcome. A stub, substitute path or screenshot alone cannot establish a playable flow. Code review, automated checks and runtime observations establish different facts.
+Check required behavior and regressions with the prescribed identities, methods and scope. Trace the active path and exercise real interactions. Keep code, runtime and visual findings distinct. Return any unresolved [technical decision](../gamedev-pipeline/references/agent-model-policy.md#action-rules) outside your assignment and continue independent checks. A stub or screenshot alone cannot establish a playable flow.
 
 For visual scope [inspect matched views of the candidate](../gamedev-pipeline/references/visual-sources.md#compare-the-candidate) independently. Report the reference and observed state together. Functional success cannot waive a missing visual check. [Verify spatial and UI interactions](../gamedev-pipeline/references/spatial-layout.md#verify-the-integrated-result) within the assigned role. Return missing technical review to the coordinator. Check neighboring states that share the changed behavior.
 

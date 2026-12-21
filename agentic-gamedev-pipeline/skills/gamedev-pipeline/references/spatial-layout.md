@@ -4,7 +4,7 @@ Apply the relevant sections only. Use existing project conventions and approved 
 
 ## Identify the affected rule
 
-Use the [operation settings](agent-model-policy.md#spatial-and-interface-assignments). A change to a transform, framing, viewport, shared scale or offset, camera interaction, alignment with simulation, input mapping or cross-layer occlusion is spatial work even inside a widget. A local change using settled mappings is ordinary UI work.
+Trace changes to transforms, framing, viewport, shared scale or offset, camera interaction, alignment, input mapping and occlusion even inside a widget. Use [operation settings](agent-model-policy.md#spatial-and-interface-assignments) for the remaining decision. Applying a known rule still requires checking its effects.
 
 During Requirements recover what must stay visible, aligned, readable, reachable and stable from the [visual sources](visual-sources.md#establish-the-reference), real content, target devices and prior decisions. Separate an intentional camera move, crop or overview from unwanted drift. If constraints conflict, demonstrate the smallest real case, try authorized adaptations and ask only about a remaining product tradeoff. Leave formulas and implementation to the team.
 

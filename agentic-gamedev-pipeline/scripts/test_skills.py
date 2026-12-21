@@ -354,8 +354,14 @@ class SkillPackageTests(unittest.TestCase):
             ("known CLI", "gpt-6-luna", "low"),
             ("verified example", "gpt-6-luna", "medium"),
             ("game logic", "gpt-6.2-sol", "medium"),
-            ("spatial mapping", "gpt-6.3-astra", "xhigh"),
-            ("shared UI architecture", "gpt-6.3-astra", "xhigh"),
+            ("spatial mapping", "gpt-6.2-sol", "high"),
+            ("shared UI architecture", "gpt-6.3-astra", "high"),
+            ("new complex design", "gpt-6.3-astra", "high"),
+            ("localized spatial ambiguity", "gpt-6.3-astra", "medium"),
+            ("conflicting technical measurements", "gpt-6.3-astra", "high"),
+            ("agreed animation keys", "gpt-6.2-sol", "medium"),
+            ("stage poses", "gpt-6.1-terra", "medium"),
+            ("coupled constraints", "gpt-6.3-astra", "xhigh"),
             ("repeated repair failure", "gpt-6.3-astra", "xhigh"),
             ("regression caused by a repair", "gpt-6.3-astra", "xhigh"),
             ("UI integration", "gpt-6.2-sol", "high"),
@@ -369,6 +375,35 @@ class SkillPackageTests(unittest.TestCase):
             with self.subTest(operation=keyword):
                 assigned = [(m, e) for name, m, e in rows if keyword in name]
                 self.assertEqual([(model, effort)], assigned)
+
+    def test_implementation_roles_share_operation_rules(self) -> None:
+        policy = (SKILLS / "gamedev-pipeline/references/agent-model-policy.md").resolve()
+        for role in ("engineer", "qa", "refinement"):
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((policy, "action-rules"), self.local_routes(owner))
+
+    def test_briefs_share_primary_context_and_routing(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        for name in ("orchestrator", "pipeline", "refinement"):
+            with self.subTest(stage=name):
+                links = self.local_routes(SKILLS / f"gamedev-{name}/SKILL.md")
+                self.assertIn(
+                    ((refs / "artifacts-and-approval.md").resolve(), "short-stage-handoff"), links
+                )
+                self.assertIn(
+                    ((refs / "agent-model-policy.md").resolve(), "spatial-and-interface-assignments"),
+                    links,
+                )
+
+    def test_plan_and_handoff_use_dispatch_policy(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        for source in (refs / "artifacts-and-approval.md", SKILLS / "gamedev-development-plan/SKILL.md"):
+            with self.subTest(source=source):
+                self.assertIn(
+                    ((refs / "agent-model-policy.md").resolve(), "action-rules"),
+                    self.local_routes(source),
+                )
 
     def test_final_architecture_review_handoff(self) -> None:
         for owner, target in (

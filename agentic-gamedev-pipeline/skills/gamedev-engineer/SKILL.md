@@ -17,7 +17,7 @@ Use [verification scope](../gamedev-pipeline/references/verification-scope.md) a
 
 For independent findings, reproduce the actual failure, fix its cause and affected behavior, then repeat affected checks. Preserve unchanged applicable evidence. When a suspected input or integration defect would change the plan, test the claim against the actual data or production path. Return the source, expected and observed result, method and any limit on the conclusion. Use a senior adviser's diagnostic instructions within this assignment and return the result to the checker.
 
-If a finding conflicts with an authoritative criterion or requests optional scope, return the discrepancy to the orchestrator. Product decisions remain with the responsible owner.
+Resolve routine choices using project evidence. Follow dependencies beyond the brief when needed. If a critical rule remains undecided, send the coordinator the [specific decision](../gamedev-pipeline/references/agent-model-policy.md#action-rules), constraints and consequence. Continue independent work. Apply a supported answer within your assignment. Return product conflicts and optional scope to the coordinator.
 
 For changed boundaries, apply the [architecture criteria](../gamedev-pipeline/references/architecture-review.md)
 and the project's placement rules. Compare the actual dependencies and paths

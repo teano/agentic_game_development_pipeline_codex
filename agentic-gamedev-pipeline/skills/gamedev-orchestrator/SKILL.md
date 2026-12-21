@@ -13,7 +13,7 @@ Use the shared [project, artifact and approval procedure](../gamedev-pipeline/re
 
 Keep this root as the cycle coordinator. Delegate each stage to a real bounded owner using its linked skill; do not author the PRD, specification, plan or product changes in the root. Pass the user's actual decisions and questions between the Requirements owner and user without inventing answers. Keep the same root chat throughout; do not create user-owned chats, goals, automations or another workflow controller to run the cycle.
 
-Start stage owners without inherited root/earlier-stage transcripts (`fork_turns="none"` when using `spawn_agent`). Carry the checkout, feature identity, established feature directory and verified document/source locators from each handoff to the next owner. Include scope and original authority locators, complete relevant criterion text, candidate and approval identities, boundaries, concrete findings, evidence and next outcome. Workers read primary sources rather than rely on summaries or ID lists. Select the model and effort for each new stage owner using the [GameDev model settings](../gamedev-pipeline/references/agent-model-policy.md). Use the [same role for every technical specification](../gamedev-pipeline/references/agent-model-policy.md#specification-assignments). Reuse an existing owner for its stage's corrections; replace a lost owner only after reconciling its useful work and confirming quiescence.
+Start stage owners without inherited transcripts (`fork_turns="none"`). Use the [shared handoff](../gamedev-pipeline/references/artifacts-and-approval.md#short-stage-handoff) with actual decisions, complete relevant criteria and primary sources. Select [model and effort](../gamedev-pipeline/references/agent-model-policy.md) per assignment. Keep the [same role for every specification](../gamedev-pipeline/references/agent-model-policy.md#specification-assignments). Reuse the owner for corrections. Reconcile WIP and confirm quiescence before replacing a lost owner.
 
 ## Work through Requirements with the user
 
@@ -35,7 +35,7 @@ For visual work retain the [approved reference and exceptions](../gamedev-pipeli
 
 Authority to approve is not approval. Require an actual actor who reads the full current artifact, satisfies the stage's required independent reading and explicitly accepts its exact bytes. A draft, worker success or favorable review alone cannot become an approval record. The root verifies real handoffs; it does not fabricate records or bypass stage owners, checks or corrections.
 
-Apply [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Implementation owns workers and individual runs. The parent acts on scope changes, consequential conflicts, blockers and stage results. Keep decisions and primary locators in the shared note. Avoid mirroring worker traffic or maintaining a second progress loop.
+Use [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Implementation manages its workers, runs and evidence. Act on scope changes, conflicts, blockers and stage results. Verify material conclusions from primary sources without shadowing runs, polling workers or maintaining a second log.
 
 Preserve approved boundaries, fresh teams per unit and same-unit repairs under [Implementation ownership](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Consume a valid final acceptance once. Never substitute slice reports for required interaction.
 

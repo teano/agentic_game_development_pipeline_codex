@@ -31,6 +31,6 @@ Before retrying, identify what changed or what the next attempt distinguishes. T
 
 ## Coordinate the work
 
-At a result or handoff, check which obligation advanced. Count repeated attempts by cause across handoffs. If progress stalls, change the diagnostic. Group compatible fixes. Move independent preparation off the shared runtime under the [integration owner](../SKILL.md#assign-an-integrated-outcome). Notify the responsible coordinator on a finding, ownership change, blocker or completed result. Avoid duplicate status relays and polling workers.
+Act on decisions changed by findings, blockers, handoffs or results. Report evidence links and uncertainty. Group compatible fixes. Use [independent preparation](../SKILL.md#assign-an-integrated-outcome) while the runtime is busy. Avoid duplicate relays and polling. Stop out-of-scope polish, preserving unresolved work. A hidden detail warrants a better view, not a stronger model by default.
 
 On an instruction update, pass changed rules to affected active owners and future assignments at the next safe boundary. Preserve ongoing operations, approvals, findings and applicable evidence. Reopen only affected obligations. A time or run budget alone cannot turn missing coverage into acceptance.
