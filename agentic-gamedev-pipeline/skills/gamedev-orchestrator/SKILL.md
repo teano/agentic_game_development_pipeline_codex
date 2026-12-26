@@ -39,7 +39,7 @@ Use [event-based coordination](../gamedev-pipeline/references/verification-scope
 
 Preserve approved boundaries, fresh teams per unit and same-unit repairs under [Implementation ownership](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Consume a valid final acceptance once. Never substitute slice reports for required interaction.
 
-Before accepting the Implementation handoff, verify the [final integrated acceptance](../gamedev-pipeline/SKILL.md#final-integrated-acceptance) evidence and the [final architecture review](../gamedev-pipeline/SKILL.md#final-architecture-review) verdict for the delivered candidate. The Implementation owner keeps the reviewer through repairs and returns its verdict. The full-cycle parent consumes that review once.
+Before accepting the Implementation handoff, verify the [final integrated acceptance](../gamedev-pipeline/SKILL.md#final-integrated-acceptance) evidence and the [final architecture review](../gamedev-pipeline/SKILL.md#final-architecture-review) verdict for the delivered candidate. The Implementation owner keeps the reviewer through repairs and returns its verdict. Accept one qualifying independent whole-feature check for a single delivery. Request further QA only for uncovered, invalidated or explicitly separate obligations. The full-cycle parent consumes that review once.
 
 ## Resolve changes and recover
 

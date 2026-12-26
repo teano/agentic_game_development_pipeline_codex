@@ -326,7 +326,13 @@ class SkillPackageTests(unittest.TestCase):
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
         for name in ("README.md", "CHANGELOG.md"):
             with self.subTest(document=name):
-                self.assertIn(version, (REPOSITORY / name).read_text(encoding="utf-8"))
+                content = (REPOSITORY / name).read_text(encoding="utf-8")
+                if name == "CHANGELOG.md":
+                    latest = re.search(r"(?m)^## \[(\d+\.\d+\.\d+)\]", content)
+                    self.assertIsNotNone(latest)
+                    self.assertEqual(latest.group(1), version)
+                else:
+                    self.assertIn(f"[{version}](agentic-gamedev-pipeline/VERSION)", content)
 
     def test_stage_and_implementation_role_defaults(self) -> None:
         policy = SKILLS / "gamedev-pipeline" / "references" / "agent-model-policy.md"

@@ -25,7 +25,7 @@ Use real subagents. Keep the implementation coordinator across units. Each appro
 
 Start new workers without inherited transcripts (`fork_turns="none"`). Use the [shared handoff](references/artifacts-and-approval.md#short-stage-handoff). Keep the goal visible and relevant sources accessible. On resumption resolve new assignments from the active policy, preserving scoped overrides.
 
-Apply [verification scope](references/verification-scope.md) and [prepare the environment](references/verification-scope.md#prepare-the-environment) for affected runs. Pass affected checks, reusable evidence and open questions to the current owners.
+Apply [verification scope](references/verification-scope.md) and [prepare the environment](references/verification-scope.md#prepare-the-environment) for affected runs. Preserve decisive starting conditions, action order and observation points in assignments to engineers and checkers, directly or by reference. Pass affected checks, reusable evidence and open questions to the current owners.
 
 ## Assign an integrated outcome
 
@@ -52,7 +52,7 @@ If an obligation lacks planned work, retain it and organize necessary technical 
 
 ## Final integrated acceptance
 
-Give each acceptance-only unit, including final integrated acceptance, a newly created independent checker who took no part in earlier slices. Do not create an idle Engineer; if repair is needed, assign a new author to that acceptance/repair unit and have its checker repeat affected verification. Final acceptance observes the whole integrated candidate, including the required user flow and cross-slice seams; slice PASS results cannot substitute for it. If the last planned unit already performs this acceptance on the current candidate, it supplies the final check without another final QA or duplicate unchanged observations. For a gameplay change, observe real input, gameplay consequences and the specified outcome in the permitted runtime. For tools or content workflows, exercise the actual operator action and verify the result in its intended consumer. Include gameplay whenever it is affected or required. Screenshots, compilation and unit tests support this evidence but cannot replace required interaction.
+Give each acceptance-only unit, including final integrated acceptance, a newly created independent checker who took no part in earlier slices. Do not create an idle Engineer; if repair is needed, assign a new author to that acceptance/repair unit and have its checker repeat affected verification. Final acceptance observes the whole integrated candidate, including the required user flow and cross-slice seams; slice PASS results cannot substitute for it. If the last planned unit (including a single delivery) already performs this acceptance on the current candidate, it supplies the final check without another final QA or duplicate unchanged observations. Identify missing or invalidated evidence or an explicit separate obligation before commissioning more QA. For a gameplay change, observe real input, gameplay consequences and the specified outcome in the permitted runtime. For tools or content workflows, exercise the actual operator action and verify the result in its intended consumer. Include gameplay whenever it is affected or required. Screenshots, compilation and unit tests support this evidence but cannot replace required interaction.
 
 ## Final architecture review
 
