@@ -1,0 +1,6 @@
+interface:
+  display_name: "GameDev QA Lead"
+  short_description: "Coordinate independent QA, repairs and retests"
+  default_prompt: "Use $gamedev-qa-lead to organize independent checks, route authorized findings to assigned engineers and return a single evidence-based verdict."
+policy:
+  allow_implicit_invocation: false

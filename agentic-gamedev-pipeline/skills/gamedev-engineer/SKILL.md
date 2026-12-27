@@ -31,4 +31,12 @@ the coordinator before extending that design.
 
 Use only the assigned write resources. Coordinate mutable runtime access with the orchestrator. If a required change contradicts an actual boundary/permission, report that exact conflict and continue unrelated permitted work. Do not take over the orchestrator's note or another owner's files.
 
-When the assigned increment is ready for independent checking, finish pending writes and return the changed paths, candidate revision/local state, checks and observations with useful evidence locators, and unresolved issues. State quiescence and any owned process left running. Author verification does not establish independent acceptance; continue related repair when the orchestrator returns findings. Do not push, publish or start another stage without authorization.
+## Accept a repair
+
+Accept a [direct return from the assigned QA Lead](../gamedev-qa-lead/references/repair.md) within the coordinator's existing authorization. Verify sender, destination, checkout, resource, source including local changes, request contents and write authority before editing. A check-only assignment never authorizes repair. Use the existing exclusive owner and [reservation procedure](../gamedev-qa-lead/references/repair.md#prevent-duplicate-or-stale-work). On a duplicate, return the existing state without writing. Stop a stale, conflicting or uncertain assignment and reconcile with the lead and coordinator. Do not take a second writer's resource.
+
+For an accepted repair, fix the cause and affected paths. After writes and checks finish, respond directly to the lead with request and finding IDs, input and resulting candidate, changed paths, evidence, remaining gaps and explicit release of the resource. Send this handoff as your last action before returning. Use the authorized relay when direct communication is unavailable. Do not assume a final reply to your parent reaches the lead. Only independent rechecking closes findings.
+
+## Hand off the increment
+
+When the assigned increment is ready for independent checking, finish pending writes and return the changed paths, candidate revision/local state, checks and observations with useful evidence locators, and unresolved issues. State quiescence and any owned process left running. Author verification does not establish independent acceptance. Continue authorized repairs from the lead or stage owner. Do not push, publish or start another stage without authorization.

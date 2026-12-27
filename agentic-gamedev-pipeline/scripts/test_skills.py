@@ -30,6 +30,7 @@ PUBLIC_SKILLS = {
     "gamedev-refinement",
     "gamedev-engineer",
     "gamedev-qa",
+    "gamedev-qa-lead",
     "gamedev-review",
     "gamedev-documentation-finisher",
 }
@@ -279,6 +280,25 @@ class SkillPackageTests(unittest.TestCase):
             self.local_routes(scope),
         )
 
+    def test_qa_handoffs_reach_the_same_lead_and_repair_policy(self) -> None:
+        lead = SKILLS / "gamedev-qa-lead"
+        entry = (lead / "SKILL.md").resolve()
+        guard = (lead / "scripts/repair_guard.py").resolve()
+        repair = (lead / "references/repair.md").resolve()
+        profiles = (SKILLS / "gamedev-qa/references/profiles.md").resolve()
+        for role in ("development-plan", "orchestrator", "pipeline", "refinement", "qa", "review"):
+            with self.subTest(role=role):
+                self.assertIn((entry, ""), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        for role in ("pipeline", "refinement", "engineer", "qa-lead"):
+            with self.subTest(role=role):
+                self.assertIn((repair, ""), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        for owner in (entry, SKILLS / "gamedev-qa/SKILL.md"):
+            self.assertIn((profiles, ""), self.local_routes(owner))
+        self.assertIn((guard, ""), self.local_routes(repair))
+        self.assertIn(((SKILLS / "gamedev-qa/SKILL.md").resolve(), ""), self.local_routes(entry))
+        self.assertIn(((SKILLS / "gamedev-pipeline/SKILL.md").resolve(), "final-integrated-acceptance"),
+                      self.local_routes(entry))
+
     def test_diagnostic_routes(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         for section, guide, roles in (
@@ -370,6 +390,7 @@ class SkillPackageTests(unittest.TestCase):
             "Implementation orchestrator": ("gpt-6.2-sol", "high"),
             "Refinement orchestrator": ("gpt-6.2-sol", "high"),
             "Implementation engineer or independent code reviewer": ("gpt-6.2-sol", "medium"),
+            "QA Lead (coordination only)": ("gpt-6.1-terra", "medium"),
             "Independent gameplay QA and final integrated acceptance": ("gpt-6.1-terra", "medium"),
             "Final architecture reviewer": ("gpt-6.3-astra", "xhigh"),
             "Documentation from verified results": ("gpt-6-luna", "medium"),

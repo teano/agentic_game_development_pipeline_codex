@@ -37,7 +37,7 @@ Authority to approve is not approval. Require an actual actor who reads the full
 
 Use [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Implementation manages workers, runs and evidence. Act on scope changes, conflicts, blockers and stage results. Verify material conclusions against primary sources without shadowing runs or relaying unchanged reports.
 
-Preserve approved boundaries, fresh teams per unit and same-unit repairs under [Implementation ownership](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Consume a valid final acceptance once. Never substitute slice reports for required interaction.
+Keep approved unit boundaries and fresh writers. The implementation owner delegates independent checks and bounded returns to one persistent [QA Lead](../gamedev-qa-lead/SKILL.md). Preserve final independence and same-unit repairs under [Implementation ownership](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Consume a valid final acceptance once. Never substitute slice reports for required interaction.
 
 Before accepting the Implementation handoff, verify the [final integrated acceptance](../gamedev-pipeline/SKILL.md#final-integrated-acceptance) evidence and the [final architecture review](../gamedev-pipeline/SKILL.md#final-architecture-review) verdict for the delivered candidate. The Implementation owner keeps the reviewer through repairs and returns its verdict. Accept one qualifying independent whole-feature check for a single delivery. Request further QA only for uncovered, invalidated or explicitly separate obligations. The full-cycle parent consumes that review once.
 

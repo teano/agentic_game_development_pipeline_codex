@@ -1,0 +1,38 @@
+# Direct repair procedure
+
+Use this for QA findings in authorized implementation or refinement work. The QA Lead manages the exchange. The stage owner assigns engineers, write permissions, integration order and exclusive resources. Reviewer findings from the separate final architecture review stay with the stage owner.
+
+## Before dispatch
+
+Use one stable repair ID for a given package and attempt. Bind the feature, checkout or isolated copy, actual candidate including uncommitted changes, authorized resource and named engineer to the request. Record the lead's return handle, affected IDs, criteria, minimal reproduction, expected and actual effects, evidence locations and exact closure checks. Group related findings for one owner. Keep distinct symptoms and trace each ID through verification. If the check itself is wrong, correct the check through its owner.
+
+Check the live assignment, readiness and source identity. Never issue writes for questions, rechecks, unapproved changes or unresolved decisions. For a shared resource wait for the operator and observers to finish or isolate their snapshot first. Keep one writer per checkout. A separate path in the same checkout does not give a second writer ownership. Serialize overlapping assignments. Independent owners can work concurrently on approved isolated resources. Do not let verification jobs occupy all slots needed for a required repair.
+
+## Send and acknowledge
+
+- **Lead → assigned engineer.** Send the package directly within the authorized team. Use a message for an active worker and a follow-up that wakes the same handle for an idle one. In Codex these are `collaboration.send_message` and `collaboration.followup_task` when available. Resolve the actual team address. An inactive chat, a file drop or a queued message does not prove receipt. Do not message another user-owned chat without the required authorization.
+- **Engineer → lead.** Verify the [engineer assignment](../../gamedev-engineer/SKILL.md#accept-a-repair) before editing. Acknowledge a long or ambiguous assignment with its ID and ownership. Finish writes, jobs and tests, then reply directly to the waiting lead with the ID, base, resulting candidate, affected files, disposition per finding, evidence and resource status. The parent of an engineer may differ from the lead. Explicitly address the lead even if a final answer also reaches the parent. Mark a failed or partial repair as such.
+- **Lead → checker.** Treat a direct handoff confirming quiescence as the release event. Match the response to the active ID, resource, owner and requested base. Reject an outdated result or changed candidate. Reconcile the actual integrated version with the responsible owner. Ask the independent specialist to confirm identity before testing and on completion. Start a ready branch without waiting for unrelated work when its state is isolated. Do not wait for another final message that only the parent will receive. If a necessary field is missing, ask its owner for that field. If the checker cannot start because all slots are occupied, resume on a known release event or return the pending assignment to the coordinator. Never wait for an event with no sender. Preserve the final integrated check.
+
+If direct routing is unavailable or capacity prevents nested work, return the ready package, destination and missing action to the authorized coordinator for relay. Preserve the original ID. If delivery is uncertain, reconcile the worker, outstanding work and current files before any resend. Keep one sender and one route active. Elapsed time is never authority to duplicate a repair.
+
+## Prevent duplicate or stale work
+
+Use existing project coordination if available. A single owner serializes requests by resource. Before writing, reserve the ID and exclusive resource together, check that the assignment still belongs to this engineer and verify the actual input version. For an identical active request, report in progress. For an identical finished request on the same resulting version, return its existing result. A conflicting ID, different owner, stale base or changed resource requires reconciliation. Never treat a completed repair as acceptance. Keep active work reserved after interruption until writes, remaining jobs and WIP have been checked. A changed package or new repair attempt needs a new attempt ID linked to the prior findings.
+
+If there is no shared atomic reservation and duplicate delivery is possible, use the optional [local guard](../scripts/repair_guard.py) on one machine or keep a single serialized dispatch path. Do not invent a mandatory database, receipt file or separate reporting stage.
+
+## Local guard
+
+Use Python 3.10+ and a shared writable **local** evidence directory outside source inputs. One store per coordination domain. All participants must use the same path and canonical resource ID. The tool records the identity of an existing immutable package and the version supplied by the caller. It cannot grant permissions, discover the current revision, lock other tools or authenticate a caller. Verify the actual checkout and version independently before claiming, immediately before editing and after finishing.
+
+Run `python -B repair_guard.py --help` from the script directory. Example arguments below use an existing report and illustrative IDs. Use the actual candidate, including local changes. Preserve the package bytes until completion.
+
+~~~text
+python -B repair_guard.py issue qa.db R1 --resource checkout1 --owner eng1 --packet findings.md --source rev1
+python -B repair_guard.py claim qa.db R1 --resource checkout1 --owner eng1 --packet findings.md --current rev1
+python -B repair_guard.py finish qa.db R1 --resource checkout1 --owner eng1 --packet findings.md --current rev2
+python -B repair_guard.py status qa.db R1
+~~~
+
+Only a new `CLAIMED` reply permits the assigned engineer to proceed under existing authority. Any other claim result, unavailable store or uncertain command stops that write. The assigned engineer records `finish` only after a completed repair. Failed or interrupted work remains open. Use `cancel` with the original owner, resource and packet only after the stage owner confirms quiescence and reconciles work. A cancelled ID stays spent. Keep the receipt and actual evidence together. Never delete reservations to force progress.

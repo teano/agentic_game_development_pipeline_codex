@@ -15,7 +15,7 @@ Name the unresolved criterion and decisive observation. Trace changes through co
 
 Include setup, observation and restoration costs. If setup dominates, use existing timestamps to isolate initialization, connection, readiness and execution. Compare a minimal safe query with the full probe under matched conditions.
 
-Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Resolve conflicting readiness signals from the same run. For a new or unreliable long run, use its first meaningful input to confirm delivery, observable progress and a safe way to stop or recover. Reuse proven tools and invariant setup. One operator can run independent checks concurrently with isolated state, inputs, outputs and cleanup when resources allow. Serialize access to shared mutable resources. Reset and verify the starting state between independent cases. Preserve required clean starts, user data and cleanup on every exit.
+Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Resolve conflicting readiness signals from the same run. For a new or unreliable long run, use its first meaningful input to confirm delivery, observable progress and a safe way to stop or recover. Reuse proven tools and invariant setup. Run compatible independent checks concurrently when the environment and permissions allow isolated state, inputs, outputs and cleanup. Bound concurrency by measured throughput and contention. Keep a separate outcome for each operation. Avoid nested pools that compete for the same resources. One operator owns each mutable environment. Serialize access to shared mutable resources. Reset and verify the starting state between independent cases. Preserve required clean starts, user data and cleanup on every exit.
 
 During repair, replay the smallest faithful sequence. Reuse a checkpoint only if it preserves relevant history and dependencies. Invalidate affected setup after a change. Repeat required end-to-end checks on the final candidate from the prescribed entry.
 
@@ -38,5 +38,7 @@ Before retrying, identify what changed or what the next attempt distinguishes. T
 ## Coordinate the work
 
 Act on decisions, blockers, handoffs and results. Send affected owners the change, evidence link and uncertainty. Group compatible fixes. Use [independent preparation](../SKILL.md#assign-an-integrated-outcome) while busy. When messages wake a wait, wait for the event or relevant deadline. A timeout alone needs no poll, relay or log entry. Stop unrelated polish and preserve open work. Seek a better view for hidden details.
+
+When a branch stalls, isolate the last confirmed action and continue independent checks. The [QA Lead](../../gamedev-qa-lead/SKILL.md) can recall the relevant specialist for a missing observation before the consolidated verdict. A passing count never closes an unobserved outcome.
 
 Pass changed instructions to affected owners at the next safe boundary and to future assignments. Preserve ongoing work, approvals, findings and valid evidence. Reopen only affected obligations. A budget cannot turn missing coverage into acceptance.
