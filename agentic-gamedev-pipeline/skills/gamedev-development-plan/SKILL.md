@@ -29,7 +29,7 @@ Follow project conventions. The optional [outline](assets/development-plan.md) i
 
 Plan the earliest complete path through real owners, including presentation, action, feedback and return where applicable. Exercise tool output in its consumer. Separate setup from acceptance. Put the check most likely to prevent rework in the first feasible unit before dependent work copies the decision. Reuse valid proof or move a planned check forward. Skip extra trials when applicable evidence suffices.
 
-Keep coupled work together. Split independently usable results. Give prerequisites an immediate consumer and check. Identify parallel preparation, independent writes, dependencies, integration order and owner. Combine [compatible observations](../gamedev-pipeline/references/verification-scope.md#before-a-costly-run) and name what invalidates them. Never narrow required coverage for speed.
+Keep coupled work together. Split independently usable results. Give prerequisites an immediate consumer and check. Identify parallel preparation, independent writes, dependencies, integration order and owner. Combine [compatible observations](../gamedev-pipeline/references/verification-scope.md#before-a-costly-run) and name what invalidates them. Identify cheap [range checks](../gamedev-pipeline/references/behavior-and-acceptance.md#use-supplied-data) and state that must stay isolated. Preserve required coverage.
 
 For each increment, make these facts clear:
 

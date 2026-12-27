@@ -279,6 +279,17 @@ class SkillPackageTests(unittest.TestCase):
             self.local_routes(scope),
         )
 
+    def test_diagnostic_routes(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        for section, guide, roles in (
+            ("check-the-evidence", "verification-scope", ("engineer", "qa", "review", "refinement")),
+            ("use-supplied-data", "behavior-and-acceptance", ("development-plan", "engineer", "qa")),
+        ):
+            for role in roles:
+                with self.subTest(role=role, section=section):
+                    routes = self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md")
+                    self.assertIn(((refs / f"{guide}.md").resolve(), section), routes)
+
     def test_visual_comparison_helper_is_reachable(self) -> None:
         owner = SKILLS / "gamedev-pipeline"
         guide = owner / "references/visual-sources.md"

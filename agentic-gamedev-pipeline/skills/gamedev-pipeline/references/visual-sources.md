@@ -45,6 +45,8 @@ Compare the first integrated instance before extending it. Reuse existing captur
 
 Inspect the full composition, then affected text, icons, palette, masks, transparency on the real background, layering and interaction. Compare exact labels from matching data when available. For geometry questions prefer project bounds. Use `--data fields.json` or `--data -` (stdin) for known text or bounds per ID. See `--help`. Use `--measure` only for approximate pixel regions if needed. Estimates are unpaired and may split or merge shapes. Never infer acceptance or hit areas from them. Avoid extra launches just for presentation.
 
+For a disputed edge, use available layer data or add `--layer source.png` per transparent source to the same comparison. Inspect component bounds, edge lengths and median colors against the matched detail in the final composition. Vary `--min-alpha` if faint pixels connect regions. A source edge may be hidden or intentional. Confirm its visible effect against the reference before reporting a defect.
+
 The author corrects shared causes and checks affected consumers before claiming readiness. Functional review may proceed with disclosed visual gaps retained by the author. Independent QA judges the actual product against primary sources and approved differences. A missing original, substitute, font name or passing input check alone cannot establish fidelity.
 
 Keep reference, actual observation, candidate, conditions and outcome together. Separate approved differences, defects and open claims. Use originals for fine detail or color and sequences for motion and return where required. A crop cannot prove composition. Respect style-only scope, other supported conditions and required comparisons. Recheck affected states after repairs.

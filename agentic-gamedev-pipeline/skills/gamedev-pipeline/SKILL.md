@@ -25,7 +25,7 @@ Use real subagents. Keep the implementation coordinator across units. Each appro
 
 Start new workers without inherited transcripts (`fork_turns="none"`). Use the [shared handoff](references/artifacts-and-approval.md#short-stage-handoff). Keep the goal visible and relevant sources accessible. On resumption resolve new assignments from the active policy, preserving scoped overrides.
 
-Apply [verification scope](references/verification-scope.md) and [prepare the environment](references/verification-scope.md#prepare-the-environment) for affected runs. Preserve decisive starting conditions, action order and observation points in assignments to engineers and checkers, directly or by reference. Pass affected checks, reusable evidence and open questions to the current owners.
+Apply [verification scope](references/verification-scope.md) and [prepare the environment](references/verification-scope.md#prepare-the-environment) for affected runs. Preserve decisive starting conditions, action order and observation points in assignments to engineers and checkers, directly or by reference. Pass affected checks, reusable evidence and open questions to the current owners. Keep the requested outcome separate from technical indicators. Carry an observed mismatch through repair and independent recheck or leave it explicitly open.
 
 ## Assign an integrated outcome
 

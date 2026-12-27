@@ -119,6 +119,64 @@ class VisualComparisonTests(unittest.TestCase):
         self.assertIn("Unavailable", meta["pixel_estimates"])
         self.assertTrue(self.out.is_file())
 
+    def test_layer_edges_ignore_transparent_rgb_and_keep_source_coordinates(self):
+        layer = self.folder / "overlay.png"
+        img = Image.new("RGBA", (30, 20), (255, 255, 255, 0))
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((4, 2, 10, 4), fill=(20, 45, 70, 255))
+        draw.line((5, 4, 9, 4), fill=(240, 230, 220, 210))
+        draw.point((11, 5), fill=(50, 20, 30, 240))
+        img.save(layer)
+        report = self.invoke("--layer", layer, "--limit", "1", "--matte", "#000000")
+        result = report["layers"][0]
+        if "unavailable" in result:
+            self.skipTest(result["unavailable"])
+        self.assertEqual(result["components"], 2)
+        self.assertEqual(len(result["regions"]), 1)
+        region = result["regions"][0]
+        self.assertEqual(region["bounds"], [4, 2, 7, 3])
+        self.assertEqual(region["area"], 21)
+        self.assertEqual(region["edges"]["bottom"], [7, 240, 230, 220])
+        self.assertEqual(region["edges"]["left"], [3, 20, 45, 70])
+        self.assertEqual(result["sha256"], hashlib.sha256(layer.read_bytes()).hexdigest())
+
+    def test_layers_keep_empty_and_opaque_inputs_distinct(self):
+        empty = self.folder / "empty.png"
+        Image.new("RGBA", (16, 8)).save(empty)
+        layers = self.invoke("--layer", empty, "--layer", self.left)["layers"]
+        self.assertEqual(len(layers), 2)
+        self.assertEqual(layers[0]["components"], 0)
+        self.assertEqual(layers[0]["regions"], [])
+        self.assertIn("opaque", layers[1]["unavailable"])
+
+    def test_layer_cutoff_separates_faint_bridge_without_changing_the_pair(self):
+        layer = self.folder / "bridge.png"
+        img = Image.new("RGBA", (16, 8))
+        draw = ImageDraw.Draw(img)
+        draw.line((2, 4, 12, 4), fill=(40, 50, 60, 170))
+        draw.point((6, 4), fill=(20, 40, 80, 5))
+        img.save(layer)
+        self.invoke("--layer", layer, "--min-alpha", "0", fail=True)
+        self.assertFalse(self.out.exists())
+        joined = self.invoke("--layer", layer)["layers"][0]
+        if "unavailable" in joined:
+            self.skipTest(joined["unavailable"])
+        pair = self.out.read_bytes()
+        self.out = self.folder / "second.png"
+        split = self.invoke("--layer", layer, "--min-alpha", "170")["layers"][0]
+        self.assertEqual(joined["components"], 1)
+        self.assertEqual(split["components"], 2)
+        self.assertEqual(self.out.read_bytes(), pair)
+
+    def test_optional_layer_analysis_can_be_unavailable(self):
+        layer = self.folder / "input.png"
+        img = Image.new("RGBA", (16, 16))
+        img.putpixel((0, 0), (12, 45, 67, 255))
+        img.save(layer)
+        result = self.invoke("--layer", layer, disable_cv=True)
+        self.assertIn("OpenCV", result["layers"][0]["unavailable"])
+        self.assertTrue(self.out.is_file())
+
     def test_measured_shift_on_grayscale(self):
         for f, x in [(self.left, 20), (self.right, 31)]:
             img = Image.new("L", (210, 80))

@@ -12,6 +12,10 @@ Supply text, bounds or both. Bounds use [x,y,width,height] in oriented image
 pixels from the top left. Deltas are actual minus reference for equal sizes.
 Missing keys indicate gaps in the supplied data. Text is compared literally.
 With no structured bounds, --measure returns unpaired edge regions, not IDs.
+Repeat --layer PATH for transparent source stills. Regions use four-way
+connectivity at alpha >= --min-alpha, before compositing. Each outer row or
+column reports [pixel count, median R, median G, median B] for that region.
+Coordinates are local to the source. Inspect the final result for visibility.
 The JSON summary goes to stdout. Exit 0 means the artifacts were prepared.
 """
 
@@ -37,19 +41,21 @@ MIN_COLUMN = 168
 MAX_PIXELS = 32_000_000  # allocation guard for the complete output, not a QA threshold
 
 
-def load_frame(path: Path, matte: str):
+def load_frame(path: Path, matte: str | None, pixel_limit=MAX_PIXELS):
     data = path.read_bytes()
     with Image.open(io.BytesIO(data), formats=("PNG", "JPEG", "WEBP", "BMP", "GIF", "TIFF")) as src:
         if getattr(src, "n_frames", 1) != 1:
             raise ValueError(f"{path}: select the intended still from the sequence first")
-        if src.width * src.height > MAX_PIXELS:
+        if src.width * src.height > pixel_limit:
             raise ValueError(f"{path}: inspect the original separately (large image)")
         oriented = ImageOps.exif_transpose(src)
-        frame = Image.new("RGB", oriented.size, matte)
         rgba = oriented.convert("RGBA")
-        frame.paste(rgba, mask=rgba.getchannel("A"))
         meta = dict(file=path.name, sha256=hashlib.sha256(data).hexdigest(),
-                    size=list(frame.size), profile_present=bool(src.info.get("icc_profile")))
+                    size=list(oriented.size), profile_present=bool(src.info.get("icc_profile")))
+        if matte is None:
+            return rgba, meta
+        frame = Image.new("RGB", oriented.size, matte)
+        frame.paste(rgba, mask=rgba.getchannel("A"))
         return frame, meta
 
 
@@ -148,6 +154,41 @@ def estimate(frame, limit):
     return sorted(selected, key=lambda b: (b[1], b[0]))
 
 
+def layer_regions(path, limit, min_alpha):
+    # Bound component table memory even for a checkerboard of isolated pixels.
+    frame, meta = load_frame(path, None, pixel_limit=2_000_000)
+    lo, hi = frame.getchannel("A").getextrema()
+    meta["min_alpha"] = min_alpha
+    if hi < min_alpha:
+        return dict(meta, components=0, regions=[])
+    if lo >= min_alpha:
+        return dict(meta, unavailable="Fully opaque at this alpha cutoff")
+    try:
+        import cv2
+        import numpy as np
+    except (ImportError, OSError):
+        return dict(meta, unavailable="Layer measurements require OpenCV and NumPy")
+
+    raw = np.asarray(frame)
+    mask = (raw[:, :, 3] >= min_alpha).astype(np.uint8)
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
+    selected = np.argsort(-stats[1:, cv2.CC_STAT_AREA], kind="stable")[:limit] + 1
+    regions = []
+    for label in selected:
+        x, y, w, h, area = map(int, stats[label])
+        rows = labels[y:y+h, x:x+w]
+        rgb = raw[y:y+h, x:x+w, :3]
+        edges = {}
+        for name, line, colors in (
+            ("top", rows[0], rgb[0]), ("bottom", rows[-1], rgb[-1]),
+            ("left", rows[:, 0], rgb[:, 0]), ("right", rows[:, -1], rgb[:, -1]),
+        ):
+            pixels = colors[line == label]
+            edges[name] = [len(pixels), *np.median(pixels, axis=0).tolist()]
+        regions.append(dict(bounds=[x, y, w, h], area=area, edges=edges))
+    return dict(meta, components=count - 1, regions=regions)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("reference", type=Path)
@@ -155,11 +196,15 @@ def main():
     parser.add_argument("output", type=Path, help="new PNG in an authorized evidence directory")
     parser.add_argument("--data", type=Path, help="UTF-8 JSON with element maps, or - for stdin")
     parser.add_argument("--measure", action="store_true", help="estimate pixel regions if data lacks bounds")
-    parser.add_argument("--limit", type=int, default=12, help="maximum estimated boxes per image (1-50)")
+    parser.add_argument("--layer", type=Path, action="append", help="source layer to inspect (up to 2 MP)")
+    parser.add_argument("--min-alpha", type=int, default=1, help="layer opacity cutoff (1-255)")
+    parser.add_argument("--limit", type=int, default=12, help="maximum regions per image (1-50)")
     parser.add_argument("--matte", default="#FFFFFF", help="shared #RRGGBB background for transparency")
     args = parser.parse_args()
     if args.output.suffix.lower() != ".png" or not re.fullmatch(r"#[a-fA-F0-9]{6}", args.matte):
         parser.error("Use a .png output and a #RRGGBB matte")
+    if not 1 <= args.min_alpha <= 255:
+        parser.error("--min-alpha must be 1 through 255")
     if not 1 <= args.limit <= 50:
         parser.error("--limit must be 1 through 50")
     try:
@@ -184,6 +229,8 @@ def main():
                 report["pixel_estimates"] = (
                     "Unavailable: use original frames or supply bounds (requires OpenCV and NumPy)"
                     if boxes is None else dict(reference=boxes, actual=estimate(right, args.limit)))
+        if args.layer:
+            report["layers"] = [layer_regions(path, args.limit, args.min_alpha) for path in args.layer]
         pair, report["origins"] = render_pair(left, right)
         summary = json.dumps(report, ensure_ascii=False, allow_nan=False).encode("utf-8", "backslashreplace")
         with args.output.open("xb") as output:

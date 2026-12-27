@@ -8,20 +8,24 @@ Name the unresolved criterion and decisive observation. Trace changes through co
 
 - During editing, isolate competing causes. For a local asset check its actual load and affected states. A shared package change may also affect other screens.
 - If only the interpretation changed, evaluate retained inputs and raw observations first. Missing signals require targeted capture. A changed observer invalidates claims that depended on its defect.
-- Combine compatible observations on the real path when earlier actions cannot mask failure or contaminate later state. Keep distinct starts, resets, platforms and explicit repetitions separate. A cold start cannot prove a live transition.
+- Combine observations along one real path only if earlier actions cannot mask failure or contaminate later state. Keep distinct starts, resets, platforms and explicit repetitions separate. A cold start cannot prove a live transition.
 - Independent QA exercises required interactions on the candidate. Keep final integrated acceptance and architecture review. Author evidence can guide QA but cannot supply independent execution.
 
 ## Prepare the environment
 
 Include setup, observation and restoration costs. If setup dominates, use existing timestamps to isolate initialization, connection, readiness and execution. Compare a minimal safe query with the full probe under matched conditions.
 
-Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Resolve conflicting readiness signals from the same run. For a new or unreliable long run, use its first meaningful input to confirm delivery, observable progress and a safe way to stop or recover. Reuse proven tooling. Separate setup and cleanup from scenario inputs. Cache only invariant work. Revalidate mutable state and invalidate dependent caches after changes. Preserve required resets, clean starts, user data and cleanup on every exit.
+Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Resolve conflicting readiness signals from the same run. For a new or unreliable long run, use its first meaningful input to confirm delivery, observable progress and a safe way to stop or recover. Reuse proven tools and invariant setup. One operator can run independent checks concurrently with isolated state, inputs, outputs and cleanup when resources allow. Serialize access to shared mutable resources. Reset and verify the starting state between independent cases. Preserve required clean starts, user data and cleanup on every exit.
+
+During repair, replay the smallest faithful sequence. Reuse a checkpoint only if it preserves relevant history and dependencies. Invalidate affected setup after a change. Repeat required end-to-end checks on the final candidate from the prescribed entry.
 
 ## Check the evidence
 
 Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
 
-Challenge new or changed comparisons offline on copies where possible with good, wrong and missing observations. A verified mismatch fails. Missing, stale, contradictory or ambiguous evidence cannot pass. Independently inspect primary evidence. Use another measurement if a shared error could fool both. Resolve observer conflicts before attributing defects. Preserve unaffected comparisons.
+For a disputed property, compare matched states at the point the user experiences the result. Measure the property directly where possible. If the cause is unclear, vary one factor in an isolated control when feasible and authorized. Trace the first divergence through the consumer. A difference inside a component matters only if it affects the claimed outcome.
+
+Challenge new or changed comparisons offline on copies where possible with good, wrong and missing observations. For critical or recurring defects, or when a check passes too easily, look for a plausible violation that preserves the usual success signal. Prefer an existing failing case. Verify that the check rejects it for the intended reason and accepts the corresponding good case. Keep synthetic faults off the candidate. A verified mismatch fails. Missing, stale, contradictory or ambiguous evidence cannot pass. Independently inspect primary evidence. Use another measurement if a shared error could fool both. Resolve observer conflicts before attributing defects. Preserve unaffected comparisons.
 
 Keep unrelated scenarios independently runnable when one assertion fails. If an expected value is disputed, compare its setup with the actual prior state and derive the result from the source rule. Return a faulty check to its author with the evidence. Rerun the corrected case against the same candidate. Confirm it still detects the violation using a known bad example when available. Keep confirmed product defects open until verified.
 
