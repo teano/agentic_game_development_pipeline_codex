@@ -4,6 +4,10 @@ Use the current assignment and evidence note. Keep the agreed outcome, quality a
 
 ## Before a costly run
 
+Before scaling an unfamiliar check, show that it distinguishes a known bad case from a working neighbor for the intended reason. Start with one representative item when possible. Confirm that inputs reach the actual target and a missing signal cannot count as success. Reuse an already validated method on equivalent inputs. If the check is faulty, fix it before spending the full run.
+
+Bound concurrency by peak memory, processes, shared runtime, disk and agent slots. Limit expensive diagnostics, time and output. For large binaries use equality or fingerprints for identity. For visual properties compare decoded regions under matching conditions. Report compact measurements and evidence paths. Avoid assertion libraries that expand binary mismatches into large text diffs. If a resource limit is hit, preserve evidence and outstanding cases, reconcile jobs and retry smaller isolated batches without dropping coverage.
+
 Name the unresolved criterion and decisive observation. Trace changes through consumers, data, configuration, environment and input. Reuse evidence only for the same claim under equivalent conditions with required independence. Preserve its identity and limits. Test uncertain boundaries before dependent work spreads them.
 
 - During editing, isolate competing causes. For a local asset check its actual load and affected states. A shared package change may also affect other screens.
@@ -36,6 +40,10 @@ Before fixing the product, check whether the intended action actually reached th
 Before retrying, identify what changed or what the next attempt distinguishes. Test readiness, bindings and the observer on the smallest reproduction. Preserve the criterion and tolerance. Do not extend waits just to pass. Resume the missing path and invalidated checks. Follow the [repair procedure](../SKILL.md#persist-through-recoverable-failures) for recurrence or regression.
 
 ## Coordinate the work
+
+Send work to the one owner who can act. Include the action, scope, version and release or blocker in the existing handoff. For an assignment requiring a response, use a dispatch that can wake the recipient (in Codex, `collaboration.followup_task` for an existing handle, even if its activity is uncertain). Use `collaboration.send_message` only for information to a known active recipient. Respect available channels and permissions. Do not duplicate a final reply to the same parent. If the responsible recipient is elsewhere, explicitly return the result to that handle.
+
+Wait on a known sender or an actual readiness signal. A timeout alone does not justify a ping or a list refresh. When the expected sender has finished without a handoff, check the candidate and outstanding assignment once, then resume the correct owner or relay a precise blocker. A queued notification does not prove a task started. Never create competing assignments to recover a missing reply.
 
 Act on decisions, blockers, handoffs and results. Send affected owners the change, evidence link and uncertainty. Group compatible fixes. Use [independent preparation](../SKILL.md#assign-an-integrated-outcome) while busy. When messages wake a wait, wait for the event or relevant deadline. A timeout alone needs no poll, relay or log entry. Stop unrelated polish and preserve open work. Seek a better view for hidden details.
 

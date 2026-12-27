@@ -31,6 +31,7 @@ PUBLIC_SKILLS = {
     "gamedev-engineer",
     "gamedev-qa",
     "gamedev-qa-lead",
+    "gamedev-dev-lead",
     "gamedev-review",
     "gamedev-documentation-finisher",
 }
@@ -299,6 +300,30 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn(((SKILLS / "gamedev-pipeline/SKILL.md").resolve(), "final-integrated-acceptance"),
                       self.local_routes(entry))
 
+    def test_dev_lead_and_shared_risk_routes(self) -> None:
+        lead = (SKILLS / "gamedev-dev-lead/SKILL.md").resolve()
+        refs = SKILLS / "gamedev-pipeline/references"
+        profiles = (refs / "engineering-profiles.md").resolve()
+        coordination = ((refs / "verification-scope.md").resolve(), "coordinate-the-work")
+        for role in ("development-plan", "orchestrator", "pipeline", "refinement", "engineer", "qa-lead"):
+            with self.subTest(role=role):
+                self.assertIn((lead, ""), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        for role in ("dev-lead", "pipeline", "engineer", "qa", "qa-lead", "refinement"):
+            with self.subTest(role=role):
+                routes = self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md")
+                self.assertIn((profiles, ""), routes)
+                self.assertIn(coordination, routes)
+        routes = self.local_routes(profiles)
+        for file, section in (("spatial-layout", "build-ui-from-shared-rules"),
+                              ("visual-sources", "compare-the-candidate"),
+                              ("motion-and-sound", ""),
+                              ("verification-scope", "check-the-evidence")):
+            self.assertIn(((refs / (file + ".md")).resolve(), section), routes)
+        repair = (SKILLS / "gamedev-qa-lead/references/repair.md").resolve()
+        self.assertIn((repair, ""), self.local_routes(lead))
+        self.assertIn((lead, ""), self.local_routes(repair))
+        self.assertIn(coordination, self.local_routes(repair))
+
     def test_diagnostic_routes(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         for section, guide, roles in (
@@ -390,6 +415,7 @@ class SkillPackageTests(unittest.TestCase):
             "Implementation orchestrator": ("gpt-6.2-sol", "high"),
             "Refinement orchestrator": ("gpt-6.2-sol", "high"),
             "Implementation engineer or independent code reviewer": ("gpt-6.2-sol", "medium"),
+            "Dev Lead (coordination only)": ("gpt-6.2-sol", "high"),
             "QA Lead (coordination only)": ("gpt-6.1-terra", "medium"),
             "Independent gameplay QA and final integrated acceptance": ("gpt-6.1-terra", "medium"),
             "Final architecture reviewer": ("gpt-6.3-astra", "xhigh"),

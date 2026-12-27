@@ -1,0 +1,43 @@
+# Shared engineering and QA profiles
+
+Use only the relevant sections. Combine methods freely. These are prompts for judgment, not separate jobs or required reports. Start from the approved example, the current consumer and allowed differences. Agree on the observable property and the nearby wrong outcome that could look right. Let the author choose a solution and [independent QA](../../gamedev-qa/references/profiles.md) choose how to challenge it on the same candidate. A missing view or inaccessible runtime leaves that claim open.
+
+## Gameplay and rules
+
+**Author.** Trace one action through the real state owner, effects and next action. Check an invariant at a boundary and after rejection.
+**QA.** Change order, repeat or cancel the action. Compare the preview, actual effect and next available action using the [real path](behavior-and-acceptance.md#walk-the-actual-path).
+
+## UI and layout
+
+**Author.** Apply [shared layout rules](spatial-layout.md#build-ui-from-shared-rules) once. Verify the first rendered component with actual text, constrained space, resizing and focus return. Check clipping ancestors and layers behind a modal.
+**QA.** Compare anchors, visible paint and interactive area separately. Try real input inside the painted edge and on a neighboring target. Test a point outside the intended shape as a control. Check focus, re-entry and what remains visible after a shared layer changes.
+
+## Graphics and assets
+
+**Author.** [Trace the selected source](visual-sources.md#prepare-and-implement) to its runtime instance. Check scale, origin, transparent margins, seams and silhouette on the working background before reusing a pattern.
+**QA.** [Compare matching views](visual-sources.md#compare-the-candidate) at delivery scale and inspect a close view of suspect regions. Check for duplicated layers or incorrect masks in another state using the same resource.
+
+## Animation and motion
+
+**Author.** Follow the [common timeline](motion-and-sound.md) through anticipation, contact, effect and return. Inspect neighboring frames and extremes in context. For articulated poses check the whole chain, bend direction and surface contact from useful angles. Exercise interrupted and resumed movement when supported.
+**QA.** Vary frame spacing or switch timing sources where allowed. Check the visible transition and effect count around the decisive frame. A correct endpoint can hide a jump, twist or overlapping contour. Seek another view when contact is hidden.
+
+## Spatial behavior and physics
+
+**Author.** Verify the [mapping](spatial-layout.md#design-and-test-the-mapping), coordinate spaces, units, origin and active modifiers before applying a change across objects. Compare predicted and actual contact or hit positions.
+**QA.** Change an applicable transform, aspect or boundary. Exercise input through the real consumer. Distinguish visual alignment from the intended interaction distance.
+
+## Systems and integration
+
+**Author.** Exercise the first real producer-to-consumer path. Check initialization, lifetime, disposal and an interrupted return. Record which consumers become stale after a shared change.
+**QA.** Check the joined version. Change callback order or reopen with an old operation pending. Verify one effect and the first dependent action. Mark simulated boundaries explicitly.
+
+## Data and persistence
+
+**Author.** Verify the next read after writing and the identity that binds stored state to content. Use safe copies for migration or recovery.
+**QA.** Change applicable ordering, version or input defaults. Check backward compatibility, retries, retained values and unrelated records after reopening. Do not write to user data for a test.
+
+## Performance and diagnosis
+
+**Author.** Reproduce the problem with a matched working case. Isolate preparation, operation, observation and cleanup. Bound resource use and preserve the first useful divergence.
+**QA.** [Challenge the measurement](verification-scope.md#check-the-evidence) with a control before a large run. Compare equivalent workloads and outcomes, including failed or skipped cases. Distinguish product cost from the test harness.

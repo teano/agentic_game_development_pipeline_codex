@@ -31,7 +31,7 @@ Choose by the remaining decision and the depth it needs. Specific risk and escal
 | Resolve a consequential conflict across sources that survives factual checks and changes behavior, scope or acceptance | `gpt-6.3-astra` | `xhigh` |
 | Diagnose a complex cross-system failure or race, assess a migration or independently evaluate credible risk to saved data, progress or access | `gpt-6.3-astra` | `xhigh` |
 
-The [QA Lead](../../gamedev-qa-lead/SKILL.md) selects the smallest qualified independent roster. A profile identifies a method. Apply the operation rule separately to each delegated decision. Keep coordination with the lead and all concrete checks with specialists.
+The [Dev Lead](../../gamedev-dev-lead/SKILL.md) chooses engineering assignments, models and effort by operation. For a local refinement without this role, the stage owner does so. Select relevant [shared profiles](engineering-profiles.md) without treating their names as model rules. The [QA Lead](../../gamedev-qa-lead/SKILL.md) selects the smallest qualified independent roster. A profile identifies a method. Apply the operation rule separately to each delegated decision. Keep coordination with the lead and all concrete checks with specialists.
 
 Keep related routine work with the qualified [integration owner](../SKILL.md#assign-an-integrated-outcome). Isolate a harder decision where possible. Give the specialist the question, constraints and evidence. The engineer integrates and the checker verifies. If inseparable, assign the connected implementation to the specialist without extending that choice to unrelated work.
 
@@ -73,6 +73,7 @@ Keep separately assigned research under the research roles. The specification pr
 | Independent development plan reviewer | `gpt-6.3-astra` | `xhigh` |
 | Implementation orchestrator | `gpt-6.2-sol` | `high` |
 | Refinement orchestrator | `gpt-6.2-sol` | `high` |
+| Dev Lead (coordination only) | `gpt-6.2-sol` | `high` |
 | QA Lead (coordination only) | `gpt-6.1-terra` | `medium` |
 | Implementation engineer or independent code reviewer | `gpt-6.2-sol` | `medium` |
 | Independent gameplay QA and final integrated acceptance | `gpt-6.1-terra` | `medium` |

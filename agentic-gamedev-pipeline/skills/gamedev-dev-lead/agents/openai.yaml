@@ -1,0 +1,6 @@
+interface:
+  display_name: "GameDev Dev Lead"
+  short_description: "Delegate engineering, integration and repairs"
+  default_prompt: "Use $gamedev-dev-lead to organize approved engineering work and coordinate integration with QA."
+policy:
+  allow_implicit_invocation: false

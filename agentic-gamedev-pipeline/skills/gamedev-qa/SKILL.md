@@ -5,6 +5,8 @@ description: Explicit-invocation only. Independently check a delegated slice or 
 
 # GameDev Independent Checker
 
+Use relevant [shared risk profiles](../gamedev-pipeline/references/engineering-profiles.md) to check the same property as the author by an independent method. Follow [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Return findings to QA Lead only when delegated by that lead. Never dispatch repairs to an engineer.
+
 Work as an independent checker, never as the [QA Lead](../gamedev-qa-lead/SKILL.md). For delegated QA take the assigned risks and [specialist methods](references/profiles.md). Own the complete user path when assigned. State what a plausible incorrect result would look like. Preserve other owners' boundaries and keep raw evidence in your own authorized location. For a standalone check, report directly to the requester without starting a team.
 
 Check a candidate you did not author. Verify the assigned checkout, feature and candidate. Use the [shared project and artifact locators](../gamedev-pipeline/references/artifacts-and-approval.md) to retrieve the original assigned requirements, acceptance criteria, relevant specification/plan and evidence area. Recover missing locators within the assignment or report the exact gap. Read execution limits. Group independent inspections of the product and diff, checking each result. Author reports and prior verdicts are claims to verify. Confirm that the writer is quiescent before acceptance observations.
