@@ -11,6 +11,10 @@ Keep persistent product source/assets read-only. You may build, run and operate 
 
 Preserve the decisive setup, action order and observation point of assigned cases. After a rejected or failed operation, exercise the expected continuation before a retry or reset can mask damage. Compare affected previews and displayed values with actual outcomes under matching conditions, allowing specified differences.
 
+Look for a relevant, reproducible project check before rebuilding a scenario. Run applicable checks independently on this candidate with the required inputs. Save each run separately to preserve earlier evidence. Inspect the underlying observations and exercise new or uncovered risks in the live flow.
+
+For an ordering claim, verify the actual sequence. For example, hold an earlier response, perform the later action, then release the first response and check the next user action. Report when the required condition was never reached.
+
 Check required behavior and regressions with the prescribed identities, methods and scope. Trace the active path and exercise real interactions. Keep code, runtime and visual findings distinct. Return any unresolved [technical decision](../gamedev-pipeline/references/agent-model-policy.md#action-rules) outside your assignment and continue independent checks. A stub or screenshot alone cannot establish a playable flow.
 
 Independently verify [motion and sound](../gamedev-pipeline/references/motion-and-sound.md) where required. For visual scope [inspect matched views of the candidate](../gamedev-pipeline/references/visual-sources.md#compare-the-candidate) independently. Report the reference and observed state together. Functional success cannot waive a missing visual check. [Verify spatial and UI interactions](../gamedev-pipeline/references/spatial-layout.md#verify-the-integrated-result) within the assigned role. Return missing technical review to the coordinator. Check neighboring states that share the changed behavior.

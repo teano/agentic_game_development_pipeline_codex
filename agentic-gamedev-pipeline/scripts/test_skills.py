@@ -109,6 +109,7 @@ class SkillPackageTests(unittest.TestCase):
             "gamedev-pipeline/references/architecture-review.md",
             "gamedev-specification/SKILL.md",
             "gamedev-development-plan/SKILL.md",
+            "gamedev-engineer/SKILL.md",
             "gamedev-qa/SKILL.md",
         ):
             with self.subTest(source=relative):
@@ -285,6 +286,12 @@ class SkillPackageTests(unittest.TestCase):
         helper = owner / "scripts/compare_visual.py"
         self.assertIn("../scripts/compare_visual.py", MARKDOWN_LINK.findall(compare))
         self.assertTrue(helper.is_file())
+
+    def test_note_window_is_reachable_from_pipeline(self) -> None:
+        owner = SKILLS / "gamedev-pipeline"
+        helper = owner / "scripts/note_window.py"
+        self.assertTrue(helper.is_file())
+        self.assertIn((helper.resolve(), ""), self.local_routes(owner / "SKILL.md"))
 
     def test_spatial_and_ui_routing(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"

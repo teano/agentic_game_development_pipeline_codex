@@ -80,6 +80,8 @@ A lost worker or report formatting issue does not justify abandoning authorized 
 
 Keep one brief recovery note in the authorized project location. Update what changes at decisions, handoffs and before unsafe repeats. Retain source and approval links, checkout/base, candidate, limits, coverage, accepted and current units, open findings, decisions, active agents, write and runtime ownership, and next action. Link durable evidence instead of retelling trials. Keep irreplaceable observations inline.
 
+For several known facts in a long local note, [show short excerpts](scripts/note_window.py) in one read when useful. Run `python -B -X utf8 <skill-dir>/scripts/note_window.py <note> "case ID" "candidate ID"`. Use `--lines 4 9` to expand exact lines. Follow the source evidence, and read required documents in full before approvals.
+
 After compaction, restart or worker loss, reconcile the note with files, criteria, evidence and live agent/process state. Establish the outcome of uncertain actions before repeating them. Preserve WIP. Confirm writes stopped before replacement. A recorded verdict alone proves nothing.
 
 Evidence binds checkout/state, configuration, actions, expected and actual results to primary outputs. Identify uncommitted changes by snapshot or diff and base revision without requiring a commit. Recheck claims invalidated by changes. Return source or approval drift to its owner. Preserve unaffected work.

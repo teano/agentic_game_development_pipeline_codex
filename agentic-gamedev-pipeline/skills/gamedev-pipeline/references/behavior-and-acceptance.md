@@ -8,6 +8,10 @@ Start with the actor and state that a requirement assumes. Work backwards to a v
 
 At consequential boundaries vary one fact, such as eligibility, interruption before or after commitment, or resumption. Follow the actual consumer. Check which actions, prompts, rights, charges, saved values and pending effects change or survive. Distinguish request, start, completion and acknowledgement. Interrupt between them to identify commitment, delay and retry. Check eligibility, subject and owner at offer and completion. Test late or repeated signals during another operation. When state is copied or restored, compare the first dependent action with uninterrupted execution under equivalent inputs. Include linked objects and committed effects. Matching visible state alone can hide a missing dependency. Use only relevant variants.
 
+Confirm that the required sequence occurred before judging its outcome. For example, after a failed read, restore access, perform the next allowed action and reopen the saved state.
+
+If a default and a deliberate choice can look alike, observe what the consumer actually receives. Change the default or another dependency and check which value survives export, reload or the next calculation.
+
 Where eligibility, price or timing depends on a named state, compare two otherwise identical histories that differ only by a real neighboring state. Check which intervals count, including entry and exit. A list of exclusions may leave ordinary states undecided. Ask for the rule only if the governing inputs leave a material difference.
 
 When sources disagree, inspect the label and the action behind the control together. An interactive link, configured handler or current workaround is evidence of a path. Determine whether the governing source adopts it. Check the availability of the control and any message or offer it can open. A rule blocking the final action may leave an earlier effect reachable.

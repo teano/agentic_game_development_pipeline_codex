@@ -23,6 +23,8 @@ Bind inputs, phase, subject, expected effect and actual result to each required 
 
 Challenge new or changed comparisons offline on copies where possible with good, wrong and missing observations. A verified mismatch fails. Missing, stale, contradictory or ambiguous evidence cannot pass. Independently inspect primary evidence. Use another measurement if a shared error could fool both. Resolve observer conflicts before attributing defects. Preserve unaffected comparisons.
 
+Keep unrelated scenarios independently runnable when one assertion fails. If an expected value is disputed, compare its setup with the actual prior state and derive the result from the source rule. Return a faulty check to its author with the evidence. Rerun the corrected case against the same candidate. Confirm it still detects the violation using a known bad example when available. Keep confirmed product defects open until verified.
+
 ## Recover a failed check
 
 Before fixing the product, check whether the intended action actually reached the target under real conditions and whether the observer could detect its effect. Separate test, environment, evidence and product failures. Record the input, last confirmed event and first divergence. A timeout proves neither failure nor termination. Confirm ownership and quiescence before reuse. An aborted run is diagnostic only. Restore isolation and verify cleanup.
