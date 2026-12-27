@@ -10,12 +10,12 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 ## UI and layout
 
 **Author.** Apply [shared layout rules](spatial-layout.md#build-ui-from-shared-rules) once. Verify the first rendered component with actual text, constrained space, resizing and focus return. Check clipping ancestors and layers behind a modal.
-**QA.** Compare anchors, visible paint and interactive area separately. Try real input inside the painted edge and on a neighboring target. Test a point outside the intended shape as a control. Check focus, re-entry and what remains visible after a shared layer changes.
+**QA.** Compare anchors, visible paint and [actual input](../../gamedev-qa/references/profiles.md#interface-and-input) separately. Recheck what remains visible after a shared layer changes.
 
 ## Graphics and assets
 
-**Author.** [Trace the selected source](visual-sources.md#prepare-and-implement) to its runtime instance. Check scale, origin, transparent margins, seams and silhouette on the working background before reusing a pattern.
-**QA.** [Compare matching views](visual-sources.md#compare-the-candidate) at delivery scale and inspect a close view of suspect regions. Check for duplicated layers or incorrect masks in another state using the same resource.
+**Author.** [Trace the selected source](visual-sources.md#prepare-and-implement) to its runtime instance. Check scale, origin, transparent margins, seams, interior shading and silhouette on the working background before reusing a pattern.
+**QA.** [Compare matching views](visual-sources.md#compare-the-candidate) at delivery scale and inspect a close view of suspect regions. Check for duplicated layers or incorrect masks in another state using the same resource. Compare a smooth region against its source at the displayed scale.
 
 ## Animation and motion
 

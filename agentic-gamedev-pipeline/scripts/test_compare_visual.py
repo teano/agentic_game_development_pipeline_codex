@@ -41,6 +41,40 @@ class VisualComparisonTests(unittest.TestCase):
             return
         return json.loads(proc.stdout)
 
+    def test_interior_sample_exposes_grain_and_steps_on_each_axis(self):
+        for kind in ("grain", "bands"):
+            with self.subTest(kind=kind):
+                self.out = self.folder / (kind + ".png")
+                for path, changed in [(self.left, False), (self.right, True)]:
+                    im = Image.new("RGB", (37, 13))
+                    for y in range(13):
+                        for x in range(37):
+                            value = x * 4
+                            if changed and 2 <= x < 35 and 2 <= y < 11:
+                                value = (value + (8 if (x+y)%2 else -8)
+                                         if kind == "grain" else value // 32 * 32)
+                            im.putpixel((x, y), (value, value, value))
+                    im.save(path)
+                result = self.invoke("--sample", "3", "3", "31", "7", disable_cv=True)
+                a, b = (result["sample"][k] for k in ("reference", "actual"))
+                self.assertEqual(a["horizontal"]["mean_step"], 4)
+                self.assertEqual(a["vertical"]["maximum_step"], 0)
+                self.assertEqual(a["horizontal"]["mean_bend"], 0)
+                self.assertGreater(b["horizontal"]["mean_bend"], 0)
+                if kind == "grain":
+                    self.assertGreater(b["vertical"]["mean_step"], 0)
+                else:
+                    self.assertGreater(b["horizontal"]["equal_fraction"], 0.8)
+
+    def test_sample_rejects_bad_geometry_without_writing(self):
+        for box in (("-1", "0", "6", "6"), ("0", "0", "2", "6"),
+                    ("0", "79", "4", "4")):
+            self.invoke("--sample", *box, fail=True)
+            self.assertFalse(self.out.exists())
+        Image.new("RGB", (209, 80)).save(self.left)
+        self.invoke("--sample", "1", "1", "4", "4", fail=True)
+        self.assertFalse(self.out.exists())
+
     def test_native_scale_unequal_sizes_and_alpha(self):
         Image.new("RGBA", (90, 110), (255, 0, 0, 128)).save(self.left)
         raw = self.left.read_bytes()

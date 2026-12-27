@@ -53,6 +53,12 @@ class SkillPackageTests(unittest.TestCase):
                 self.assertIsInstance(metadata["description"], str)
                 self.assertTrue(metadata["description"].strip())
                 self.assertTrue(body.strip())
+                # A routing index alone cannot guide an assigned role.
+                instructions = MARKDOWN_LINK.sub("", body)
+                self.assertTrue(any(line.strip() and not line.startswith("#")
+                                    and any(ch.isalpha() for ch in line)
+                                    for line in instructions.splitlines()),
+                                f"{name} has no instructions outside links")
 
     def test_explicit_invocation_and_ui_metadata(self) -> None:
         for name in sorted(PUBLIC_SKILLS):

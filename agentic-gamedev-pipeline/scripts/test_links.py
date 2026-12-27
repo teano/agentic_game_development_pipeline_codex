@@ -1,0 +1,50 @@
+"""Exercise an isolated bundle and a private link directory."""
+import os
+from pathlib import Path
+import tempfile
+import shutil
+import unittest
+
+from link_skills import SOURCE, sync
+
+
+class LinkTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dest = Path(tmp.name) / "Навыки тест"
+        self.source = Path(tmp.name) / "пакет в копии"
+        shutil.copytree(SOURCE, self.source)
+
+    def test_check_install_and_repeat(self):
+        first = sync(self.source, self.dest)
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(set(first.values()), {"missing"})
+        after = sync(self.source, self.dest, apply=True)
+        self.assertEqual(set(after.values()), {"linked"})
+        self.assertEqual(after, sync(self.source, self.dest, apply=True))
+        for name in after:
+            self.assertTrue((self.dest / name / "SKILL.md").samefile(self.source / name / "SKILL.md"))
+        for lead in ("gamedev-dev-lead", "gamedev-qa-lead"):
+            self.assertTrue((self.dest / "gamedev-refinement" / ".." / lead / "SKILL.md").is_file())
+
+    def test_conflict_blocks_changes_and_preserves_neighbors(self):
+        self.dest.mkdir()
+        (self.dest / "gamedev-dev-lead").mkdir()
+        other = self.dest / "other"
+        other.write_text("unchanged", encoding="utf-8")
+        states = sync(self.source, self.dest, apply=True)
+        self.assertEqual(states["gamedev-dev-lead"], "conflict")
+        self.assertFalse(os.path.lexists(self.dest / "gamedev-qa-lead"))
+        self.assertEqual(other.read_text(encoding="utf-8"), "unchanged")
+
+    def test_incomplete_package_is_not_partially_linked(self):
+        bad = self.dest.parent / "broken"
+        (bad / "gamedev-invalid").mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            sync(bad, self.dest, apply=True)
+        self.assertFalse(self.dest.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

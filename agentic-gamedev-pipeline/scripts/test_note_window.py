@@ -33,6 +33,16 @@ class NoteWindowTests(unittest.TestCase):
         self.assertEqual(self.note.read_bytes(), self.original)
         return result.stdout
 
+    def test_large_note_duplicate_terms_and_selected_rows(self):
+        self.original = ("# heading" + chr(0x2028) + "row A" + chr(10)
+                         + "row B" + chr(10) + ("entry" + chr(10)) * 10000).encode("utf-8-sig")
+        self.note.write_bytes(self.original)
+        result = self.call("ENTRY", "entry", "--outline", "--limit", "1", "--lines", "3", "2", "3")
+        self.assertEqual(result.splitlines(), [
+            "1 # heading", "ENTRY (10000)", "10003 entry", "entry (10000)",
+            "10003 entry", "3 row B", "2 row A", "3 row B"])
+        self.assertIn("4 entry", self.call("entry", "--head", "--limit", "1"))
+
     def test_latest_by_default(self) -> None:
         out = self.call("abcd")
         self.assertIn("abcd (4)", out)

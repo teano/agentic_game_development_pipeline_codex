@@ -4,9 +4,9 @@ Use this for QA findings in authorized implementation or refinement work. The QA
 
 ## Select one sender
 
-- A confirmed local defect on a released version, with one authorized owner and no change of boundaries, goes directly from QA Lead to the assigned engineer. The engineer returns the candidate to QA Lead.
-- For shared changes, multiple owners, new assignments, authorized requirement changes, a regression or repeated failure, QA Lead sends the affected IDs and evidence to the engineering coordinator. That coordinator resolves ownership, preserves required diagnosis, dispatches one package per owner, integrates through the responsible engineer and sends one stable candidate back to QA Lead. Escalate unresolved authority and product decisions to the stage owner before changing scope.
-- QA specialists report to QA Lead. Do not send a second request to the author. Changing route requires reconciling active attempts before transfer.
+1. Check coordinated cases first. For shared changes, multiple owners, new assignments, authorized requirement changes, a regression or repeated failure, QA Lead sends the affected IDs and evidence to the engineering coordinator. That coordinator resolves ownership, preserves required diagnosis, dispatches one package per owner, integrates through the responsible engineer and sends one stable candidate back to QA Lead. Escalate unresolved authority and product decisions to the stage owner before changing scope.
+2. Only for remaining cases, send a confirmed local defect on a released version directly from QA Lead to the single authorized owner. The engineer returns the candidate to QA Lead.
+3. QA specialists report to QA Lead. Do not send a second request to the author. Changing route requires reconciling active attempts before transfer.
 
 ## Before dispatch
 

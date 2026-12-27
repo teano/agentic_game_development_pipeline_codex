@@ -6,6 +6,7 @@ matching lines per literal, in file order. A match can be part of a word.
 Excerpts help locate the evidence. They do not determine validity or approval.
 """
 import argparse
+from collections import deque
 from pathlib import Path
 
 
@@ -44,29 +45,46 @@ def main() -> None:
         parser.error("supply a non-empty literal, --outline, or --lines")
     if not args.file.is_file():
         parser.error("a readable file is required")
+    requested = set(args.lines)
+    selected, headings = {}, []
+    needles = dict.fromkeys(term.casefold() for term in args.terms)
+    hits = {key: deque() for key in needles}
+    totals = dict.fromkeys(needles, 0)
     try:
-        lines = args.file.read_text(encoding="utf-8-sig").splitlines()
+        with args.file.open(encoding="utf-8-sig") as source:
+            lines = (line for raw in source for line in raw.splitlines())
+            for index, line in enumerate(lines, 1):
+                if index in requested:
+                    selected[index] = line
+                if args.outline and line.startswith("#"):
+                    headings.append((index, line[:100]))
+                if not needles:
+                    continue
+                folded = line.casefold()
+                for needle in needles:
+                    pos = folded.find(needle)
+                    if pos < 0:
+                        continue
+                    totals[needle] += 1
+                    keep = hits[needle]
+                    if len(keep) == args.limit:
+                        if args.head:
+                            continue
+                        keep.popleft()
+                    keep.append((index, fragment(line, folded, pos, len(needle), args.radius)))
     except (OSError, UnicodeError) as error:
         parser.error(str(error))
-    if any(n < 1 or n > len(lines) for n in args.lines):
+    if requested.difference(selected):
         parser.error("line out of range")
-    if args.outline:
-        for index, line in enumerate(lines, 1):
-            if line.startswith("#"):
-                print(index, line[:100])
+    for index, text in headings:
+        print(index, text)
     for term in args.terms:
-        hits = []
         needle = term.casefold()
-        for index, line in enumerate(lines, 1):
-            folded = line.casefold()
-            pos = folded.find(needle)
-            if pos >= 0:
-                hits.append((index, fragment(line, folded, pos, len(needle), args.radius)))
-        print(term, f"({len(hits)})")
-        for index, text in (hits[:args.limit] if args.head else hits[-args.limit:]):
+        print(term, f"({totals[needle]})")
+        for index, text in hits[needle]:
             print(index, text)
     for index in args.lines:
-        print(index, lines[index - 1])
+        print(index, selected[index])
 
 
 if __name__ == "__main__":

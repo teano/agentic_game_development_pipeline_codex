@@ -8,7 +8,7 @@ Start from an attainable state. Follow real input through the effect and next us
 
 ## Interface and input
 
-Compare [matched views](../../gamedev-pipeline/references/visual-sources.md#compare-the-candidate) and [actual input targets](../../gamedev-pipeline/references/spatial-layout.md#verify-the-integrated-result). Test a visible control at its center and inside its usable edge. Check the neighboring target, focus, clipping and occlusion. Sweep cheap size and content variations on a stable screen. Recreate a failing boundary and adjacent working value from a clean entry.
+Compare [matched views](../../gamedev-pipeline/references/visual-sources.md#compare-the-candidate) and [actual input targets](../../gamedev-pipeline/references/spatial-layout.md#verify-the-integrated-result). Test a visible control at its center and inside its usable edge. Check the neighboring target, focus, clipping and occlusion. Test one known inside and one outside point against the painted shape before sweeping size and content variations on a stable screen. Compare the first visible frame separately from the loaded state. Recreate a failing boundary and adjacent working value from a clean entry.
 
 ## Motion and sound
 

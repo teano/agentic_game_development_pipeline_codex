@@ -16,6 +16,11 @@ Repeat --layer PATH for transparent source stills. Regions use four-way
 connectivity at alpha >= --min-alpha, before compositing. Each outer row or
 column reports [pixel count, median R, median G, median B] for that region.
 Coordinates are local to the source. Inspect the final result for visibility.
+--sample X Y W H compares a matched interior on equal-size frames after
+matting. Exclude text, edges and intentional detail. Per axis, step is the
+maximum absolute RGB channel change between neighbors. Bend is the maximum
+absolute second difference. Values are in decoded 8-bit channel units, not
+perceptual scores. No color profile conversion or automatic verdict.
 The JSON summary goes to stdout. Exit 0 means the artifacts were prepared.
 """
 
@@ -189,12 +194,47 @@ def layer_regions(path, limit, min_alpha):
     return dict(meta, components=count - 1, regions=regions)
 
 
+def sample_interior(frame, box):
+    """Scan both directions with constant auxiliary memory."""
+    x, y, w, h = box
+    if min(x, y) < 0 or min(w, h) < 3 or x+w > frame.width or y+h > frame.height:
+        raise ValueError("Sample must be inside both frames and at least 3 by 3 pixels")
+    if w*h > 1_000_000:
+        raise ValueError("Use a smaller representative sample (up to 1 MP)")
+    pixels = frame.load()
+
+    def axis(lines, length, dx, dy):
+        steps = bends = equal = peak = 0
+        for line in range(lines):
+            px, py = x + line*dy, y + line*dx
+            previous = pixels[px, py]
+            before = None
+            for _ in range(1, length):
+                px += dx
+                py += dy
+                current = pixels[px, py]
+                step = max(abs(a-b) for a, b in zip(previous, current))
+                steps += step
+                peak = max(peak, step)
+                equal += step == 0
+                if before is not None:
+                    bends += max(abs(a-2*b+c) for a, b, c in zip(before, previous, current))
+                before, previous = previous, current
+        pairs = lines * (length - 1)
+        return dict(mean_step=steps/pairs, maximum_step=peak,
+                    equal_fraction=equal/pairs, mean_bend=bends/(lines*(length-2)))
+
+    return dict(horizontal=axis(h, w, 1, 0), vertical=axis(w, h, 0, 1))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("reference", type=Path)
     parser.add_argument("actual", type=Path)
     parser.add_argument("output", type=Path, help="new PNG in an authorized evidence directory")
     parser.add_argument("--data", type=Path, help="UTF-8 JSON with element maps, or - for stdin")
+    parser.add_argument("--sample", type=int, nargs=4, metavar=("X", "Y", "W", "H"),
+                        help="matched interior bounds, up to 1 MP, minimum 3x3")
     parser.add_argument("--measure", action="store_true", help="estimate pixel regions if data lacks bounds")
     parser.add_argument("--layer", type=Path, action="append", help="source layer to inspect (up to 2 MP)")
     parser.add_argument("--min-alpha", type=int, default=1, help="layer opacity cutoff (1-255)")
@@ -220,6 +260,11 @@ def main():
         if args.data:
             a, b, report["data_sha256"] = read_elements(args.data)
             report["elements"] = compare_elements(a, b, same)
+        if args.sample:
+            if not same:
+                raise ValueError("Sample requires equal-size matched frames")
+            report["sample"] = dict(bounds=args.sample, reference=sample_interior(left, args.sample),
+                                    actual=sample_interior(right, args.sample))
         if args.measure:
             have_bounds = any("bounds" in item for group in (a, b) for item in group.values())
             if have_bounds:
