@@ -362,6 +362,37 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn(((refs / "verification-scope.md").resolve(), "prepare-the-environment"),
                       self.local_routes(SKILLS / "gamedev-qa-lead/SKILL.md"))
 
+    def test_stateful_check_and_recovery_routes(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        for section, roles in (
+            ("protect-user-data", ("development-plan", "engineer", "qa")),
+            ("plan-recovery", ("development-plan", "pipeline", "refinement", "dev-lead",
+                               "engineer", "qa-lead", "qa")),
+            ("restore-the-environment", ("engineer", "qa", "qa-lead")),
+            ("release-a-resource", ("orchestrator", "pipeline", "refinement", "dev-lead",
+                                    "engineer", "qa-lead", "qa")),
+        ):
+            for role in roles:
+                with self.subTest(section=section, role=role):
+                    self.assertIn((scope, section), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        self.assertIn((scope, "plan-recovery"), self.local_routes(refs / "artifacts-and-approval.md"))
+        self.assertIn((scope, "release-a-resource"),
+                      self.local_routes(SKILLS / "gamedev-qa-lead/references/repair.md"))
+
+    def test_connected_path_from_planning_through_acceptance(self) -> None:
+        path = (SKILLS / "gamedev-pipeline/references/behavior-and-acceptance.md").resolve()
+        for role in ("development-plan", "pipeline", "refinement", "qa-lead", "qa"):
+            with self.subTest(role=role):
+                self.assertIn((path, "walk-the-actual-path"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+
+    def test_documentation_returns_to_delivery_owner(self) -> None:
+        refs = SKILLS / "gamedev-pipeline"
+        links = self.local_routes(SKILLS / "gamedev-documentation-finisher/SKILL.md")
+        self.assertIn(((refs / "references/verification-scope.md").resolve(), "deliver-a-result"), links)
+        self.assertIn(((refs / "SKILL.md").resolve(), "final-integrated-acceptance"), links)
+
     def test_runtime_and_repair_handoffs(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         scope = refs / "verification-scope.md"

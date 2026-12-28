@@ -29,14 +29,14 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 
 ## Systems and integration
 
-For an authorized build, the engineer checks the selected target, revision and effective loaded inputs against approved changes before expensive work. Resolve stale state only within authority. Preserve the previous artifact and user state. Identify the resulting package, report errors even on nominal success and release the environment. For package verification, independent QA confirms the actual artifact and observes the affected behavior in its intended consumer. A source run cannot establish the package result.
+For an authorized build, the engineer checks the selected target, revision and effective loaded inputs against approved changes before expensive work. Resolve stale state only within authority. Preserve the previous artifact and user state. Identify the resulting package, report errors even on nominal success and confirm [release or block](verification-scope.md#release-a-resource). For package verification, independent QA confirms the actual artifact and observes the affected behavior in its intended consumer. A source run cannot establish the package result.
 
 **Author.** Exercise the first real producer-to-consumer path. Check initialization, lifetime, disposal and an interrupted return. Record which consumers become stale after a shared change.
 **QA.** Check the joined version. Change callback order or reopen with an old operation pending. Verify one effect and the first dependent action. Mark simulated boundaries explicitly.
 
 ## Data and persistence
 
-**Author.** Verify the next read after writing and the identity that binds stored state to content. Use safe copies for migration or recovery.
+**Author.** Verify the next read after writing and the identity that binds stored state to content. Use [isolated data](verification-scope.md#protect-user-data) for migration or recovery.
 **QA.** Change applicable ordering, version or input defaults. Check backward compatibility, retries, retained values and unrelated records after reopening. Do not write to user data for a test.
 
 ## Performance and diagnosis

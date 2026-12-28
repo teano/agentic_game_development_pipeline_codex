@@ -4,13 +4,15 @@ Use the smallest real example that exposes a material difference. Work within th
 
 ## Walk the actual path
 
+For affected interactions, exercise the smallest connected route that can expose the failure. Use the normal entry, cross the changed boundary and observe the actual consumer. Include a relevant return or retry and the next dependent input when affected. Separate component passes, forced destinations and injected completion signals cannot establish the joins they bypass. When identical values can mask a stale binding, vary the input safely or verify the source independently. Preserve required full runs and any unobserved gaps.
+
 Start with the actor and state that a requirement assumes. Work backwards to a valid entry using only available actions, then forwards through the next meaningful result. For a return, retry or change of mode, try the next action without forcing a failure, finishing another task, restarting or preparing the destination artificially. If it only works under such a condition, show that prerequisite and verify its authority. Where timing or access is unresolved, surface the consequence without inventing a new control. Test recovery separately. Apply the rules for consumption and retention and verify access to retained rights.
 
 At consequential boundaries vary one fact, such as eligibility, interruption before or after commitment, or resumption. Follow the actual consumer. Check which actions, prompts, rights, charges, saved values and pending effects change or survive. Distinguish request, start, completion and acknowledgement. Interrupt between them to identify commitment, delay and retry. Check eligibility, subject and owner at offer and completion. Test late or repeated signals during another operation. When state is copied or restored, compare the first dependent action with uninterrupted execution under equivalent inputs. Include linked objects and committed effects. Matching visible state alone can hide a missing dependency. Use only relevant variants.
 
 Confirm that the required sequence occurred before judging its outcome. For example, after a failed read, restore access, perform the next allowed action and reopen the saved state.
 
-If a default and a deliberate choice can look alike, observe what the consumer actually receives. Change the default or another dependency and check which value survives export, reload or the next calculation.
+For export, reload or recalculation, verify which value survives a change of default.
 
 Where eligibility, price or timing depends on a named state, compare two otherwise identical histories that differ only by a real neighboring state. Check which intervals count, including entry and exit. A list of exclusions may leave ordinary states undecided. Ask for the rule only if the governing inputs leave a material difference.
 
