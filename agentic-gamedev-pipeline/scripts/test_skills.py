@@ -330,6 +330,38 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn((lead, ""), self.local_routes(repair))
         self.assertIn(coordination, self.local_routes(repair))
 
+    def test_current_recipient_and_wait_routes(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        repair = SKILLS / "gamedev-qa-lead/references/repair.md"
+        for section, roles in (
+            ("deliver-a-result", ("pipeline", "refinement", "dev-lead", "qa-lead",
+                                  "engineer", "qa", "review")),
+            ("before-waiting", ("orchestrator", "pipeline", "refinement", "dev-lead", "qa-lead")),
+        ):
+            for role in roles:
+                with self.subTest(section=section, role=role):
+                    self.assertIn((scope, section), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+            self.assertIn((scope, section), self.local_routes(repair))
+        self.assertIn((scope, "deliver-a-result"), self.local_routes(refs / "artifacts-and-approval.md"))
+
+    def test_related_followups_reach_refinement(self) -> None:
+        owner = (SKILLS / "gamedev-refinement/SKILL.md").resolve()
+        for role in ("orchestrator", "pipeline"):
+            with self.subTest(role=role):
+                self.assertIn((owner, "continue-across-requests"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+
+    def test_build_and_preparation_routes(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        build = (refs / "engineering-profiles.md").resolve()
+        for role in ("refinement", "dev-lead", "engineer", "qa"):
+            with self.subTest(role=role):
+                self.assertIn((build, "systems-and-integration"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        self.assertIn(((refs / "verification-scope.md").resolve(), "prepare-the-environment"),
+                      self.local_routes(SKILLS / "gamedev-qa-lead/SKILL.md"))
+
     def test_runtime_and_repair_handoffs(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         scope = refs / "verification-scope.md"

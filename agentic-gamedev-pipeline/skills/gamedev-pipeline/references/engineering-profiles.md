@@ -29,6 +29,8 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 
 ## Systems and integration
 
+For an authorized build, the engineer checks the selected target, revision and effective loaded inputs against approved changes before expensive work. Resolve stale state only within authority. Preserve the previous artifact and user state. Identify the resulting package, report errors even on nominal success and release the environment. For package verification, independent QA confirms the actual artifact and observes the affected behavior in its intended consumer. A source run cannot establish the package result.
+
 **Author.** Exercise the first real producer-to-consumer path. Check initialization, lifetime, disposal and an interrupted return. Record which consumers become stale after a shared change.
 **QA.** Check the joined version. Change callback order or reopen with an old operation pending. Verify one effect and the first dependent action. Mark simulated boundaries explicitly.
 
@@ -40,4 +42,4 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 ## Performance and diagnosis
 
 **Author.** Reproduce the problem with a matched working case. Isolate preparation, operation, observation and cleanup. Bound resource use and preserve the first useful divergence.
-**QA.** [Challenge the measurement](verification-scope.md#check-the-evidence) with a control before a large run. Compare equivalent workloads and outcomes, including failed or skipped cases. Distinguish product cost from the test harness.
+**QA.** Separate measured facts from possible causes and technical recommendations. Identify version, environment, workload and observer limits. [Challenge the measurement](verification-scope.md#check-the-evidence) with a control before a large run. Compare equivalent workloads and outcomes, including failed or skipped cases. Distinguish product cost from the test harness.

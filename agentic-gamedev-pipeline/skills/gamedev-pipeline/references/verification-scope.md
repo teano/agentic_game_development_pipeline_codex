@@ -4,7 +4,7 @@ Use the current assignment and evidence note. Keep the agreed outcome, quality a
 
 ## Coordination boundary
 
-During implementation and refinement, both orchestrators and leads reconcile assignments, candidate identity, coverage, verdicts and unresolved decisions from concise handoffs. Workers own the operational procedures below. Do not routinely reopen source files, captures or traces to repeat their analysis. For a concrete discrepancy request the specific missing observation from its owner. Inspect only the minimum evidence needed for an authority decision or safe recovery. Preserve required source and approval checks.
+For implementation and refinement start with the request, current handoff, authority and ownership. Each coordinator reads the sections needed for its decisions. Pass specialist references to their users. Reopen details for changed inputs, recovery or a specific gap. Reconcile candidate identity, coverage and verdicts from concise handoffs. Workers own the operational procedures below. Do not routinely reopen source files, captures or traces to repeat their analysis. For a concrete discrepancy request the specific missing observation from its owner. Inspect only the minimum evidence needed for an authority decision or safe recovery. Preserve required source and approval checks.
 
 ## Before a costly run
 
@@ -22,6 +22,8 @@ Name the unresolved criterion and decisive observation. Trace changes through co
 For a stateful change, test the riskiest transition before scaling. Enter normally, interrupt or reuse the same instance and observe the first affected frame or event, the stable result and the next action. Vary timing around commitment, dismissal or a switch of clocks when relevant. Compare a working neighbor. Keep cold entry separate. Distinguish readiness of the observer from first presentation of the product. A later clean frame cannot clear a first-frame defect.
 
 ## Prepare the environment
+
+Where useful before release, prepare the scenario, expected failure signal or observer on an authorized isolated fixture. Do not touch the live writer’s inputs, occupy the shared runtime or count a rehearsal as acceptance. Preserve final-checker freshness across units. Send preparation findings to engineering only when they affect its work.
 
 Identify required external environments early. Confirm availability, authorization, data isolation and restoration before scheduling a dependent run. If unavailable, keep the exact condition open and proceed with unaffected work. Include setup, observation and restoration costs. If setup dominates, use existing timestamps to isolate initialization, connection, readiness and execution. Compare a minimal safe query with the full probe under matched conditions.
 
@@ -59,11 +61,19 @@ First identify an observation that could distinguish the reported failure from t
 
 ## Coordinate the work
 
-Keep one sender per attempt and one current-session owner per mutable resource. An operator returns observations, stopped jobs, version and release to the assigning lead in one result. A release conveys availability only. It never authorizes a repair. Do not wake an engineer just to acknowledge a release. The designated lead issues the next assignment, combining permission and resource transfer once. Keep the [repair route](../../gamedev-qa-lead/references/repair.md#select-one-sender) even when another participant is ready to act.
+Keep one sender per attempt and one current-session owner per mutable resource. An operator returns observations, stopped jobs, version and resource release together to the designated recipient. A release conveys availability only. It never authorizes a repair. Do not wake an engineer just to acknowledge a release. The designated lead issues the next assignment, combining permission and resource transfer once. Keep the [repair route](../../gamedev-qa-lead/references/repair.md#select-one-sender) even when another participant is ready to act.
 
-Send work to the one owner who can act. For a required response use a wake-capable dispatch (in Codex, `collaboration.followup_task` for an existing current-team handle). Use `collaboration.send_message` only for information to an active recipient. Address the actual recipient when different from the parent. For routine completion to a parent use the final reply alone. An early escalation goes only to the party that can act.
+### Deliver a result
 
-Before waiting, identify the outstanding result and a producer that can still deliver it. Never wait on each other. Supply available inputs first. If the last producer finished, reconcile the assignment and candidate once, then resume only the missing action, return the precise gap, or finish. For a live external operation retain its ID and observe readiness or the relevant deadline. A timeout alone warrants no status request, restart or list refresh. A queued notification does not prove execution.
+Preserve required worker names through delegation. Use the handle actually returned at creation. Match it to the current root and assigned role before resuming work. Name the return address and delivery method on each assignment or resumption. A follow-up to someone else's worker does not change its parent. Within the current team:
+
+- For routine completion to the parent use the final reply once.
+- For a different active recipient awaiting information, send the result directly before finishing (in Codex, `collaboration.send_message`). A parent-only final reply can leave that recipient waiting.
+- For assigned work or a result that must resume an idle owner, use a wake-capable dispatch (`collaboration.followup_task` for an existing handle). Include the result and next authorized action together. Never send both methods for the same delivery. After a rejected address, reconcile the local roster once. Correct a routing typo only for the same verified owner within authority and only after confirming non-delivery. Never substitute a different person or bypass an explicit restriction. If direct delivery is unavailable, arrange one reachable relay.
+
+### Before waiting
+
+Supply available inputs first. Identify the specific missing result, a live producer and the path back to you. Never wait on each other or on a final reply addressed elsewhere. If the route is missing, completion is signaled without the result, or delivery is uncertain, reconcile the assignment, candidate and available completion once before waiting again. Retrieve an existing result or arrange only the missing delivery. If a nested worker was resumed without an explicit return route, a parent-only result may already exist. Check for completion before extending the wait. Repeat execution only for a real evidence gap. If no producer can act, return the precise gap. A timeout alone warrants no polling, list refresh, restart or duplicate work. For a live external operation retain its ID and observe readiness or the relevant deadline.
 
 Keep the detail with the worker. Leads coordinate routine returns directly. Send the root only a decision, cross-boundary blocker, required gate or consolidated result. One owner updates the shared note on material changes, linking evidence instead of transcribing traffic. Preserve explicit user updates and hand off changed instructions at the next safe boundary. Continue independent work.
 
