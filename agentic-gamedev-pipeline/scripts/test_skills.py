@@ -364,6 +364,26 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn((scope, "recover-a-missing-result"), self.local_routes(repair))
         self.assertIn((scope, "return-measurements"), self.local_routes(handoff))
 
+    def test_infrastructure_and_delivery_routes(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        profiles = (refs / "engineering-profiles.md").resolve()
+        scope = (refs / "verification-scope.md").resolve()
+        for target, section, roles in (
+            (profiles, "test-infrastructure", ("dev-lead", "engineer", "qa-lead", "qa")),
+            (profiles, "verify-derived-artifacts",
+             ("development-plan", "dev-lead", "engineer", "qa", "refinement")),
+            (scope, "qualify-a-long-run", ("engineer", "qa", "qa-lead")),
+            (scope, "reconcile-remaining-checks", ("pipeline", "refinement", "qa-lead")),
+            (scope, "estimate-remaining-work", ("orchestrator", "pipeline", "refinement")),
+            ((refs / "visual-sources.md").resolve(), "compare-the-candidate",
+             ("development-plan", "pipeline", "engineer", "qa-lead", "qa", "refinement")),
+        ):
+            for role in roles:
+                with self.subTest(section=section, role=role):
+                    self.assertIn((target, section), self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        self.assertIn((scope, "qualify-a-long-run"), self.local_routes(profiles))
+        self.assertIn((scope, "recheck-a-repair"), self.local_routes(scope))
+
     def test_related_followups_reach_refinement(self) -> None:
         owner = (SKILLS / "gamedev-refinement/SKILL.md").resolve()
         for role in ("orchestrator", "pipeline"):
@@ -514,7 +534,7 @@ class SkillPackageTests(unittest.TestCase):
     @staticmethod
     def local_routes(source: Path) -> set[tuple[Path, str]]:
         return {
-            ((source.parent / unquote(url.path)).resolve(), unquote(url.fragment))
+            ((source.parent / unquote(url.path) if url.path else source).resolve(), unquote(url.fragment))
             for link in MARKDOWN_LINK.findall(source.read_text(encoding="utf-8"))
             if not (url := urlsplit(link)).scheme
         }

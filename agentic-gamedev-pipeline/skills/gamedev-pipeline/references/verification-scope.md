@@ -8,7 +8,7 @@ For implementation and refinement start with the request, current handoff, autho
 
 ## Before a costly run
 
-Before scaling an unfamiliar check, show that it distinguishes a known bad case from a working neighbor for the intended reason. Start with one representative item when possible. Confirm that inputs reach the actual target and a missing signal cannot count as success. Reuse an already validated method on equivalent inputs. If the check is faulty, fix it before spending the full run.
+Before scaling a new or unreliable method, test the observer against a working example, a plausible violation and missing evidence. Check expectations against the initial state. Before scaling live checks, confirm the first meaningful input reaches the actual target. Reject the violation for the intended reason. Leave the missing observation open. Reuse a validated method under equivalent conditions. For shared setup problems use the [test infrastructure profile](engineering-profiles.md#test-infrastructure).
 
 Bound concurrency by peak memory, processes, shared runtime, disk and agent slots. Limit expensive diagnostics, time and output. For large binaries use equality or fingerprints for identity. For visual properties compare decoded regions under matching conditions. Report compact measurements and evidence paths. Avoid assertion libraries that expand binary mismatches into large text diffs. If a resource limit is hit, preserve evidence and outstanding cases, reconcile jobs and retry smaller isolated batches without dropping coverage.
 
@@ -16,7 +16,7 @@ Name the unresolved criterion and decisive observation. Trace changes through co
 
 - During editing, isolate competing causes. For a local asset check its actual load and affected states. A shared package change may also affect other screens.
 - If only the interpretation changed, evaluate retained inputs and raw observations first. Missing signals require targeted capture. A changed observer invalidates claims that depended on its defect.
-- Combine observations along one real path only if earlier actions cannot mask failure or contaminate later state. Keep distinct starts, resets, platforms and explicit repetitions separate. A cold start cannot prove a live transition.
+- Share expensive setup and batch compatible observations on one real path only if earlier actions cannot mask failure or contaminate later state. Keep each result attributable and independently repeatable. Keep distinct starts, resets, platforms and explicit repetitions separate. A cold start cannot prove a live transition.
 - Independent QA exercises required interactions on the candidate. Keep final integrated acceptance and architecture review. Author evidence can guide QA but cannot supply independent execution.
 
 For a stateful change, test the riskiest transition before scaling. Enter normally, interrupt or reuse the same instance and observe the first affected frame or event, the stable result and the next action. Vary timing around commitment, dismissal or a switch of clocks when relevant. Compare a working neighbor. Keep cold entry separate. Distinguish readiness of the observer from first presentation of the product. A later clean frame cannot clear a first-frame defect.
@@ -39,9 +39,15 @@ Where useful before release, prepare the scenario, expected failure signal or ob
 
 Identify required external environments early. Confirm availability, authorization, data isolation and restoration before scheduling a dependent run. If unavailable, keep the exact condition open and proceed with unaffected work. Include setup, observation and restoration costs. If setup dominates, use existing timestamps to isolate initialization, connection, readiness and execution. Compare a minimal safe query with the full probe under matched conditions.
 
-Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Identify required shared dependencies and their actual access separately from the writable area. Clarify genuine access conflicts without widening permissions. Resolve conflicting readiness signals from the same run. For a new or unreliable long run, use its first meaningful input to confirm delivery, observable progress and a safe way to stop or recover. Reuse proven tools and invariant setup. Run compatible independent checks concurrently when the environment and permissions allow isolated state, inputs, outputs and cleanup. Bound concurrency by measured throughput and contention. Keep a separate outcome for each operation. Avoid nested pools that compete for the same resources. One operator owns each mutable environment. Serialize access to shared mutable resources. Reset and verify the starting state between independent cases. Preserve required clean starts. On every exit follow [restoration and re-entry](#restore-the-environment).
+Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Identify required shared dependencies and their actual access separately from the writable area. Clarify genuine access conflicts without widening permissions. Resolve conflicting readiness signals from the same run. For new or unreliable long runs [prove control](#qualify-a-long-run) first. Reuse proven tools and invariant setup. Run compatible independent checks concurrently when the environment and permissions allow isolated state, inputs, outputs and cleanup. Bound concurrency by measured throughput and contention. Keep a separate outcome for each operation. Avoid nested pools that compete for the same resources. One operator owns each mutable environment. Serialize access to shared mutable resources. Reset and verify the starting state between independent cases. Preserve required clean starts. On every exit follow [restoration and re-entry](#restore-the-environment).
 
 During repair, replay the smallest faithful sequence. Reuse a checkpoint only if it preserves relevant history and dependencies. Invalidate affected setup after a change. Repeat required end-to-end checks on the final candidate from the prescribed entry.
+
+### Qualify a long run
+
+On a small safe case prove that the first meaningful input reaches the target. Observe actual progress separately from activity. Bound elapsed time and work between opportunities to return control. Distinguish an expected pause and its exit condition from a stall. Demonstrate cancellation or safe containment and recovery. If a single call can block the host, use an authorized isolated worker with independent control or keep that run blocked. An external timeout alone cannot interrupt a blocked call.
+
+Preserve per-case evidence across exceptions and check terminal status as well as output. On a safe fixture challenge the observer with complete output followed by failure. A failed, aborted or unconfirmed invocation cannot supply a pass, even with complete output. Keep its diagnostics. Distinguish the run failure from any independently confirmed product defect. Continue unaffected independent cases only when safe. Confirm pending effects have settled or been safely cancelled before releasing the environment.
 
 ### Independent operation
 
@@ -86,6 +92,16 @@ Process large records at the source. Check the full required set, including gaps
 ## Recheck a repair
 
 First identify an observation that could distinguish the reported failure from the correction. Use the original conditions and check the changed property directly. If the old test would pass both versions, change the observation. Repeat affected cases, the first dependent action and any required full runs. Expand across shared dependencies or uncertain impact. Avoid replaying an unrelated suite for a local change. Preserve required independent confirmation and integrated acceptance. If only the test changed, validate the revised observer and recheck claims relying on it. If a shared product input changed, trace actual consumers before keeping evidence. Reuse an unaffected claim only with demonstrably equivalent inputs and conditions. An unchanged version label is insufficient.
+
+## Reconcile remaining checks
+
+Before the closing run, QA Lead or the assigning owner reconciles required observations with actual evidence on the candidate. Separate confirmed defects, run failures, missing observations and invalidated results. Include negative cases and matched inputs across consumers. Trace changed inputs, tools and dependencies to affected claims. Apply the [repair rules](#recheck-a-repair). Expand to the full relevant suite if the impact cannot be bounded. Preserve mandatory repetitions, fresh integrated acceptance and separate architecture review where required.
+
+Schedule remaining intrusive checks before [normal re-entry](#restore-the-environment). Restore after every run. Reopen affected proof after later interventions. One final run can prove both acceptance and restoration if it meets both sets of requirements.
+
+### Estimate remaining work
+
+When asked for timing, use outstanding checks and actual resource availability. Count serialized setup, execution, recovery and closing checks. Overlap only genuinely independent branches and estimate the longest dependent path. State assumptions, unknown waits and what could invalidate the estimate. If the duration is unknown, name the dependency instead of extrapolating from a completion percentage.
 
 ## Coordinate the work
 

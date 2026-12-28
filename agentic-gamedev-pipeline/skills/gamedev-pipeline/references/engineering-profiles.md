@@ -29,10 +29,22 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 
 ## Systems and integration
 
-For an authorized build, the engineer checks the selected target, revision and effective loaded inputs against approved changes before expensive work. Resolve stale state only within authority. Preserve the previous artifact and user state. Identify the resulting package, report errors even on nominal success and confirm [release or block](verification-scope.md#release-a-resource). For package verification, independent QA confirms the actual artifact and observes the affected behavior in its intended consumer. A source run cannot establish the package result.
+For an authorized build, the engineer checks the selected target, revision and effective loaded inputs against approved changes before expensive work. Resolve stale state only within authority. Preserve the previous artifact and user state. Identify the resulting package, report errors even on nominal success and confirm [release or block](verification-scope.md#release-a-resource). For authorized package verification, independent QA confirms the actual artifact. A source run cannot establish the package result.
 
 **Author.** Exercise the first real producer-to-consumer path. Check initialization, lifetime, disposal and an interrupted return. Record which consumers become stale after a shared change.
 **QA.** Check the joined version. Change callback order or reopen with an old operation pending. Verify one effect and the first dependent action. Mark simulated boundaries explicitly.
+
+### Verify derived artifacts
+
+Apply the same checks to every supported delivery route in scope, including direct export, reuse and repackaging. For each affected generated or compiled component trace the actual output back to the source, dependencies, tool version and settings that produced it. A matching output hash or current manifest alone cannot establish that link. Bind the delivered bytes to trusted build evidence. A clean rebuild establishes the origin of its own output only. If authorized to replace the artifact, update candidate identity and reopen affected claims for authorized recheck. Accept equivalence only where allowed. Leave missing required provenance open.
+
+For a build-only request report inputs, origin and build outcome without starting package tests. For authorized package verification, independent QA checks the loaded interface and exercises the risky behavior in each affected consumer. Include a discriminating input beyond basic startup. Use a known incompatible variant as an isolated negative control where available. Cover cheap bounded ranges when an interior case could differ. Report untested routes separately. Preserve build, verification and publication permissions.
+
+## Test infrastructure
+
+Use an existing reliable method first. Parameterize compatible cases instead of copying a runner per task. If several workers rebuild the same setup, the observer repeatedly fails or a long run cannot be stopped safely, the engineering coordinator can assign one qualified engineer to the shared tooling. This is an optional engineering specialization. Keep simple, isolated probes with their operators.
+
+The engineer owns authorized changes to the common launcher, capture and cleanup. Provide the invocation, prerequisites, method version, limits, controls and evidence locations. Keep case inputs separate from shared mechanics. Use isolated fixtures to [qualify long runs](verification-scope.md#qualify-a-long-run). Independent QA selects discriminating cases, derives expected outcomes from the requirements, verifies the method fits and owns its assigned verdict. Never count fixture results as product evidence.
 
 ## Data and persistence
 
