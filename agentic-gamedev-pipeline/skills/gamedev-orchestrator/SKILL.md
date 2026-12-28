@@ -5,7 +5,7 @@ description: Explicit-invocation only. Use for `$gamedev-orchestrator` or an exp
 
 # GameDev Orchestrator
 
-Own the authorized full cycle in one persistent root chat: Requirements with the user, then Specification, Planning and Implementation through their stage owners. Retain the original obligations and real authority across handoffs. This entrypoint grants no activation from ordinary product discussion and does not replace any stage's procedure.
+Use fresh agents for all roles in a new root. Own the authorized full cycle in one persistent root chat: Requirements with the user, then Specification, Planning and Implementation through their stage owners. Retain the original obligations and real authority across handoffs. This entrypoint grants no activation from ordinary product discussion and does not replace any stage's procedure.
 
 ## Establish the cycle
 
@@ -51,6 +51,6 @@ Respect exclusive checkout and runtime ownership through handoffs. Preserve work
 
 ## Complete the cycle
 
-Complete only when the authorized original obligations and required final integrated acceptance are established on the delivered state. Required unavailable observations remain `not_run`, with the exact incomplete outcome and missing action. Before returning, make writers quiescent and finish or explicitly hand over owned temporary resources. Report the delivered result, current artifact/approval and candidate/evidence locators, verification and any real blocker. The cycle grants no push, release, spending or unrelated external action.
+Complete only when the authorized original obligations and required final integrated acceptance are established on the delivered state. Required unavailable observations remain `not_run`, with the exact incomplete outcome and missing action. Before returning, [reconcile outstanding assignments](../gamedev-pipeline/references/verification-scope.md#close-the-assignment), make writers quiescent and finish or explicitly hand over owned temporary resources. Report the delivered result, current artifact/approval and candidate/evidence locators, verification and any real blocker. The cycle grants no push, release, spending or unrelated external action.
 
-Keep the root delivery chat locator and delegated Implementation owner's handle in the existing handoff. When the user brings follow-up feedback on this delivered feature to this chat, the root checks current ownership per item and takes up [GameDev Refinement](../gamedev-refinement/SKILL.md) directly and manages its subagents. This continuation requires neither another skill command nor a nested stage coordinator. A different chat enters through an explicit refinement invocation.
+Apply the [chat boundary](../gamedev-pipeline/references/artifacts-and-approval.md#chat-boundary) before reusing any role. Record root-scoped assignments in the existing handoff. When the user brings follow-up feedback on this delivered feature to this chat, the root checks current ownership per item and takes up [GameDev Refinement](../gamedev-refinement/SKILL.md) directly and manages its subagents. This continuation requires neither another skill command nor a nested stage coordinator. A different chat enters through an explicit refinement invocation.

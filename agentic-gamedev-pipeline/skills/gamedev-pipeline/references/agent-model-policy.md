@@ -37,7 +37,7 @@ Keep related routine work with the qualified [integration owner](../SKILL.md#ass
 
 Missing visibility calls for a better view or measurement first. Before increasing effort over conflicting observations, identify new evidence or a distinguishing experiment. Preserve mandatory independent [failure diagnosis](../SKILL.md#persist-through-recoverable-failures) even if evidence is incomplete. Keep the diagnostician read-only. Returns alone do not raise effort. Keep qualified same-unit workers and transfer only affected work after quiescence. Leave explicitly deferred items open.
 
-Assign technical correctness and observable play by their respective decisions. Give reviewers the exact candidate, relevant changes, criteria and primary evidence. Use fresh independent final gameplay QA. Apply final architecture review when the workflow requires it, never as an extra step for a local question. Keep the dedicated final architecture reviewer through rechecks. If mandatory settings are unavailable, report the gap. For ordinary defaults only, record a capable fallback within explicit constraints.
+Assign technical correctness and observable play by their respective decisions. Give reviewers the exact candidate, relevant changes, criteria and primary evidence. Use fresh independent final gameplay QA. Apply final architecture review when the workflow requires it, never as an extra step for a local question. Keep the dedicated final architecture reviewer through same-chat rechecks. Start fresh for all roles at a [chat boundary](artifacts-and-approval.md#chat-boundary). If mandatory settings are unavailable, report the gap. For ordinary defaults only, record a capable fallback within explicit constraints.
 
 ## Spatial and interface assignments
 

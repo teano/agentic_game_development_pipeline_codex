@@ -1,6 +1,6 @@
 # Current artifacts, authority and handoffs
 
-Read this reference to locate the project and artifacts, consume an approved source, record approval or hand off work. Bounded workers use the project and artifact locators relevant to their assignment.
+Read this reference to locate the project and artifacts, consume an approved source, record approval or hand off work. Apply the [chat boundary](#chat-boundary) to all stages. Bounded workers use the project and artifact locators relevant to their assignment.
 
 ## Resolve the real inputs
 
@@ -25,7 +25,7 @@ paths or checkout change. Apply [project fit](architecture-review.md#fit-the-cur
 
 ## Actual decisions and approval
 
-Bound discretion to the current session, assigned task, actor and operation. A new task in the same chat or another chat on the same project does not inherit permission to make new choices. Prior approved obligations and decisions still apply within their original scope. Preserve the active assignment through context recovery. A newly authorized continuation uses the verified existing decisions and only the authority applicable to that continuation.
+Bound discretion to the current session, assigned task, actor and operation. A new task in the same chat or another chat on the same project does not inherit permission to make new choices. Prior approved obligations and decisions still apply within their original scope. Preserve the active assignment through same-chat context recovery only. A newly authorized continuation uses the verified existing decisions and only the authority applicable to that continuation.
 
 In Requirements, include clear, traceable in-scope proposals from supplied materials for first adoption with the complete reviewed PRD. Identify the new scope and its sources at presentation. The approver must have authority to accept that scope, including the first adoption of any proposals. A technical or document-only delegation cannot supply a missing product decision. The approver decides on the exact whole version. Record that scope outside the frozen bytes. Until actual approval, such proposals cannot authorize downstream work. If the project distinguishes draft and approved states inside a document, prepare the exact candidate before approval and follow its version convention. No unapproved rewrite after the decision. A product conflict, material omission or choice beyond the approver's authority stays open.
 
@@ -53,6 +53,14 @@ The consuming stage reads the explicitly identified approval and authority sourc
 A changed artifact no longer has approval from its previous exact-byte record. Preserve the old record as history, assess the affected obligations and obtain applicable approval of the current content. If an approved input changed, return its concrete drift to the owning stage, assess affected downstream work and bind current inputs before declaring downstream readiness. Do not rewrite approved product sources to accommodate a convenient implementation. An unrelated technical note or local tool repair does not change product authority or automatically restart upstream stages.
 
 In PRD, specification and plan describe responsibilities, independence and constraints. Leave agent models and effort to [dispatch](agent-model-policy.md#action-rules) unless the user explicitly requires a pin. Retain the actual actor in approval and execution history. A routing update alone does not rewrite approved files or invalidate evidence. Resolve genuine product, permission or mandate changes with their owner. Continue unrelated work.
+
+## Chat boundary
+
+Check the current root conversation before any assignment, resumption or write. This rule takes precedence over all role continuity rules, including architecture review. A subagent in the same root tree or recovery after compaction is still in the same chat. A new root, including a fork, starts with fresh context and fresh agents for **every** role. Handle names can repeat. Never resolve a previous chat's handles, wake its workers, ask for access to them or relay through their parent. Treat an unverified handle as unavailable.
+
+Use the current request and scoped project evidence. Start from the approved sources, actual checkout, baseline and candidate, changes in progress, decisions, known exceptions, open IDs, attempt counts, evidence limits and resource state. Read only the relevant material plus any required full source. Do not fetch a prior conversation by default. A specific request to consult it permits bounded reading only. Missing history alone is not a blocker. If a necessary fact cannot be recovered, ask only for that fact or decision and continue independent work.
+
+For a transfer, verify the current owner, revision, active reservations, local changes and stopped writes and jobs. Preserve unrelated work. If the owner is active or the release is uncertain, do not claim the resource. Use an existing atomic ownership check or a single authorized handoff writer. If competing writers cannot be excluded, keep the affected write pending. Update the existing handoff for just the transferred items and bind assignments to the current root and ownership revision. Recheck before writing or retrying. Stale authority never revives when an address is reused.
 
 ## Short stage handoff
 

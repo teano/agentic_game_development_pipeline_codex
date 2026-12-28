@@ -6,7 +6,7 @@ Use this for QA findings in authorized implementation or refinement work. The QA
 
 1. Check coordinated cases first. For shared changes, multiple owners, new assignments, authorized requirement changes, a regression or repeated failure, QA Lead sends the affected IDs and evidence to the engineering coordinator. That coordinator resolves ownership, preserves required diagnosis, dispatches one package per owner, integrates through the responsible engineer and sends one stable candidate back to QA Lead. Escalate unresolved authority and product decisions to the stage owner before changing scope.
 2. Only for remaining cases, send a confirmed local defect on a released version directly from QA Lead to the single authorized owner. The engineer returns the candidate to QA Lead.
-3. QA specialists report to QA Lead. Do not send a second request to the author. Changing route requires reconciling active attempts before transfer.
+3. QA specialists send findings and release together to QA Lead. Never wake the writer to confirm transfer. The sole designated sender combines a ready resource with the next authorized action. Changing route requires reconciling active attempts before transfer.
 
 ## Before dispatch
 
@@ -16,11 +16,11 @@ Check the live assignment, readiness and source identity. Never issue writes for
 
 ## Send and acknowledge
 
-- **Lead → assigned engineer.** The selected sender uses [event-based dispatch](../../gamedev-pipeline/references/verification-scope.md#coordinate-the-work) to activate the assigned engineer. Use a wake-capable follow-up for work, even if the worker seemed active at the previous observation. Resolve the actual team address. An inactive chat, a file drop or a queued message does not prove receipt. Do not message another user-owned chat without the required authorization.
+- **Lead → assigned engineer.** The selected sender uses [event-based dispatch](../../gamedev-pipeline/references/verification-scope.md#coordinate-the-work) to activate the assigned engineer. Use a wake-capable follow-up for work, even if the worker seemed active at the previous observation. Resolve the actual team address. An inactive chat, a file drop or a queued message does not prove receipt. Use only recipients in the current root. No cross-chat relay.
 - **Engineer → lead.** Verify the [engineer assignment](../../gamedev-engineer/SKILL.md#accept-a-repair) before editing. Acknowledge a long or ambiguous assignment with its ID and ownership. Finish writes, jobs and tests, then reply directly to the designated sender with the ID, base, resulting candidate, affected files, disposition per finding, evidence and resource status. The parent of an engineer may differ from the lead. When the designated sender differs from the parent, explicitly address that sender. For coordinated work, Dev Lead or the local coordinator confirms integration and sends the release to QA Lead. Mark a failed or partial repair as such.
 - **QA Lead → checker.** Treat the matched local or integrated handoff confirming quiescence as the release event. Match the response to the active ID, resource, owner and requested base. Reject an outdated result or changed candidate. Reconcile the actual integrated version with the responsible owner. Ask the independent specialist to confirm identity before testing and on completion. Start a ready branch without waiting for unrelated work when its state is isolated. Do not wait for another final message that only the parent will receive. If a necessary field is missing, ask its owner for that field. If the checker cannot start because all slots are occupied, resume on a known release event or return the pending assignment to the coordinator. Never wait for an event with no sender. Preserve the final integrated check.
 
-If direct routing is unavailable or capacity prevents nested work, return the ready package, destination and missing action to the authorized coordinator for relay. Preserve the original ID. If delivery is uncertain, reconcile the worker, outstanding work and current files before any resend. Keep one sender and one route active. Elapsed time is never authority to duplicate a repair.
+If direct routing is unavailable or capacity prevents nested work within this chat, return the ready package, destination and missing action to the authorized coordinator for relay. Preserve the original ID. If delivery is uncertain, reconcile the worker, outstanding work and current files before any resend. Keep one sender and one route active. Elapsed time is never authority to duplicate a repair.
 
 ## Prevent duplicate or stale work
 
@@ -32,7 +32,16 @@ If there is no shared atomic reservation and duplicate delivery is possible, use
 
 Use Python 3.10+ and a shared writable **local** evidence directory outside source inputs. One store per coordination domain. All participants must use the same path and canonical resource ID. The tool records the identity of an existing immutable package and the version supplied by the caller. It cannot grant permissions, discover the current revision, lock other tools or authenticate a caller. Verify the actual checkout and version independently before claiming, immediately before editing and after finishing.
 
-Run `python -B repair_guard.py --help` from the script directory. Example arguments below use an existing report and illustrative IDs. Use the actual candidate, including local changes. Preserve the package bytes until completion.
+For a cross-chat handoff with this tool, use the same local store, canonical resource and current tool version in every participant. After independently confirming authority, stopped work, unchanged handoff and preserved WIP, bind once using the current root ID. Use epoch 0 for initial adoption. Otherwise read `scope` and use the exact expected epoch from the handoff. Never refresh a stale request merely to take ownership. Only one coordinator updates the note with the resulting epoch. If that update is interrupted, reconcile the store and note before dispatch.
+
+~~~text
+python -B repair_guard.py bind team.db checkout1 --session chatA --epoch 0 --quiescent
+python -B repair_guard.py scope team.db checkout1
+~~~
+
+Every issue, claim, finish and cancel on a bound resource must include its current `--session chatA --epoch 1` (use the actual values). A change of owner increments the epoch and retires outstanding unclaimed requests. Active claims block the transfer. Reissue unfinished work with a fresh attempt ID after reconciliation. Status remains readable. Unbound resources keep the original interface. Binding upgrades the local store in place. A legacy client cannot modify bound repairs. Upgrade all participants before use. The store checks supplied IDs, not liveness or authorization. It cannot stop a writer that ignores this protocol.
+
+Run `python -B repair_guard.py --help` from the script directory. The separate unbound example below uses an existing report and illustrative IDs. Use the actual candidate, including local changes. Preserve the package bytes until completion.
 
 ~~~text
 python -B repair_guard.py issue qa.db R1 --resource checkout1 --owner eng1 --packet findings.md --source rev1

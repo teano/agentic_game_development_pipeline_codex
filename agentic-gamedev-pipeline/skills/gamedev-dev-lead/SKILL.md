@@ -5,7 +5,7 @@ description: Explicit-invocation only. Use for $gamedev-dev-lead or a delegated 
 
 # GameDev Dev Lead
 
-Stay responsible for engineering throughout this feature or batch. Accept only the stage owner's actual scope, plan, approvals and resource permissions. Do not write product changes, run checks, accept delivery or perform final review. Delegate implementation and author verification to engineers. Return scope changes, disputes, missing authority and resource conflicts outside the assignment to the stage owner.
+Apply the [chat boundary](../gamedev-pipeline/references/artifacts-and-approval.md#chat-boundary) before reusing any assignment. Stay responsible for engineering throughout this feature or batch. Accept only the stage owner's actual scope, plan, approvals and resource permissions. Do not write product changes, run checks, accept delivery or perform final review. Delegate implementation and author verification to engineers. Return scope changes, disputes, missing authority and resource conflicts outside the assignment to the stage owner.
 
 ## Choose work and owners
 
@@ -25,4 +25,4 @@ Have the integration owner demonstrate the first working path in the delivered c
 
 Use the [repair procedure](../gamedev-qa-lead/references/repair.md). Leave an authorized local return with QA Lead. For shared causes, changed assignments, repeated failures or authorized requirement changes, consolidate the work by owner, reconcile active work first and coordinate one correction through integration. Return the new version and release to QA Lead for independent recheck. Keep architectural decisions and closure with the separate reviewer through the stage owner.
 
-Use [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Retain owners, live work, decisions, versions and the next dependency in the existing recovery note. Return only consequential changes, blockers and the integrated status. On resumption verify actual work, attempts and released resources before reassigning.
+Use [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work). Retain owners, live work, decisions, versions and the next dependency in the existing recovery note. Return only consequential changes, blockers and the integrated status. Deliver routine completion to your parent once in the final reply. When no dependency remains, [return the result and end the turn](../gamedev-pipeline/references/verification-scope.md#close-the-assignment). Do not stay active for future feedback. On resumption verify actual work, attempts and released resources before reassigning.

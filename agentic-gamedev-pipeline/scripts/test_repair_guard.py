@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ class RepairGuardTests(unittest.TestCase):
         self.packet = self.root / "замечания.md"
         self.packet.write_bytes(b"Fix #1")
 
-    def run_guard(self, action, key="r1", owner="eng1", resource="tree", rev="v1"):
+    def run_guard(self, action, key="r1", owner="eng1", resource="tree", rev="v1", scope=()):
         cmd = [sys.executable, "-B", str(TOOL), action, str(self.db), key]
         if action != "status":
             cmd += ["--owner", owner, "--resource", resource, "--packet", str(self.packet)]
@@ -27,7 +28,7 @@ class RepairGuardTests(unittest.TestCase):
             cmd += ["--source", rev]
         if action in ("claim", "finish"):
             cmd += ["--current", rev]
-        return subprocess.run(cmd, capture_output=True, timeout=20)
+        return subprocess.run(cmd + list(scope), capture_output=True, timeout=20)
 
     def check(self, expected, *args, **kwargs):
         p = self.run_guard(*args, **kwargs)
@@ -38,6 +39,74 @@ class RepairGuardTests(unittest.TestCase):
         reply = json.loads(p.stdout)
         self.assertEqual(reply["status"], expected)
         return reply
+
+    def resource_action(self, action, *options, resource="tree", expected=0):
+        proc = subprocess.run([sys.executable, "-B", str(TOOL), action, str(self.db),
+                               resource, *options], capture_output=True, timeout=20)
+        self.assertEqual(proc.returncode, expected, (proc.stdout, proc.stderr))
+        return json.loads(proc.stdout) if proc.stdout else {}
+
+    def bind(self, session, epoch, expected=0):
+        return self.resource_action("bind", "--session", session, "--epoch", str(epoch),
+                                    "--quiescent", expected=expected)
+
+    def test_ownership_change_retires_pending_and_blocks_reused_handles(self):
+        old = ("--session", "a", "--epoch", "1")
+        new = ("--session", "b", "--epoch", "2")
+        self.check("ISSUED", "issue", "legacy")
+        self.assertEqual(self.resource_action("scope")["epoch"], 0)
+        self.assertEqual(self.bind("a", 0)["retired"], 1)
+        self.check("STALE_SCOPE", "claim", "legacy", scope=old)
+        self.check("STALE_SCOPE", "issue", "untagged")
+        self.check("ISSUED", "issue", scope=old)
+        self.assertEqual(self.bind("a", 1)["status"], "UNCHANGED")
+        self.assertEqual(self.bind("b", 1)["epoch"], 2)
+        self.assertEqual(self.bind("c", 1, 3)["status"], "STALE_SCOPE")
+        self.assertEqual(self.resource_action("scope")["session"], "b")
+        self.check("STALE_SCOPE", "claim", scope=old)
+        self.check("STALE_SCOPE", "claim", scope=new)
+        self.assertEqual(self.check("STATUS", "status")["state"], "CANCELLED")
+        self.assertEqual(self.bind("a", 2)["epoch"], 3)
+        self.check("STALE_SCOPE", "issue", "r2", scope=old)
+        self.check("ISSUED", "issue", "r3", resource="other")
+
+    def test_live_claim_survives_transfer_race(self):
+        current = ("--session", "a", "--epoch", "1")
+        other = ("--session", "b", "--epoch", "2")
+        self.bind("a", 0)
+        self.check("ISSUED", "issue", scope=current)
+        self.check("CLAIMED", "claim", scope=current)
+        self.assertEqual(self.bind("b", 1, 3)["status"], "BUSY")
+        self.check("STALE_SCOPE", "cancel", scope=other)
+        self.check("STALE_SCOPE", "finish", rev="v2")
+        self.check("DONE", "finish", scope=current, rev="v2")
+        self.check("ALREADY_DONE", "claim", scope=current, rev="v2")
+        self.assertEqual(self.bind("b", 1)["epoch"], 2)
+        self.check("STALE_SCOPE", "claim", scope=other, rev="v2")
+        self.check("ISSUED", "issue", "new", scope=other, rev="v2")
+        self.check("CLAIMED", "claim", "new", scope=other, rev="v2")
+
+    def test_legacy_insert_and_update_cannot_bypass_binding(self):
+        self.bind("session", 0)
+        scope = ("--session", "session", "--epoch", "1")
+        self.check("ISSUED", "issue", scope=scope)
+        with sqlite3.connect(self.db) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("""INSERT INTO qa_repairs(id,resource,owner,packet,source,state)
+                              VALUES('late','tree','eng1','pkt','v1','ISSUED')""")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE qa_repairs SET state='ACTIVE' WHERE id='r1'")
+        db.close()
+        self.assertEqual(self.check("STATUS", "status")["state"], "ISSUED")
+        self.check("CLAIMED", "claim", scope=scope)
+        self.check("CANCELLED", "cancel", scope=scope)
+
+    def test_bind_requires_quiescence_and_matching_pair(self):
+        self.resource_action("bind", "--session", "a", "--epoch", "0", expected=2)
+        self.assertFalse(self.db.exists())
+        self.assertEqual(self.run_guard("issue", scope=("--session", "a")).returncode, 2)
+        self.assertEqual(self.run_guard("issue", scope=("--epoch", "0")).returncode, 2)
+        self.assertFalse(self.db.exists())
 
     def test_exact_replay_and_new_attempt(self):
         self.check("ISSUED", "issue")

@@ -330,6 +330,23 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn((lead, ""), self.local_routes(repair))
         self.assertIn(coordination, self.local_routes(repair))
 
+    def test_session_and_delivery_rules_are_reachable(self):
+        refs = SKILLS / "gamedev-pipeline/references"
+        boundary = ((refs / "artifacts-and-approval.md").resolve(), "chat-boundary")
+        for role in ("orchestrator", "pipeline", "refinement", "review", "dev-lead",
+                     "qa-lead", "engineer", "qa"):
+            with self.subTest(role=role):
+                self.assertIn(boundary, self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        policy = (refs / "verification-scope.md").resolve()
+        for role in ("pipeline", "refinement", "orchestrator", "dev-lead", "qa-lead"):
+            with self.subTest(role=role):
+                self.assertIn((policy, "close-the-assignment"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        for role in ("pipeline", "refinement", "qa", "qa-lead"):
+            with self.subTest(role=role):
+                self.assertIn((policy, "report-coverage"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+
     def test_diagnostic_routes(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         for section, guide, roles in (
