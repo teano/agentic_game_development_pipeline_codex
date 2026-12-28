@@ -345,6 +345,25 @@ class SkillPackageTests(unittest.TestCase):
             self.assertIn((scope, section), self.local_routes(repair))
         self.assertIn((scope, "deliver-a-result"), self.local_routes(refs / "artifacts-and-approval.md"))
 
+    def test_result_and_authority_routes(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        handoff = (refs / "artifacts-and-approval.md").resolve()
+        repair = SKILLS / "gamedev-qa-lead/references/repair.md"
+        for target, section, roles in (
+            (scope, "return-measurements", ("engineer", "qa", "dev-lead", "qa-lead")),
+            (handoff, "carry-forward-authority",
+             ("orchestrator", "pipeline", "refinement", "dev-lead", "qa-lead")),
+            (scope, "recover-a-missing-result",
+             ("orchestrator", "pipeline", "refinement", "dev-lead", "qa-lead")),
+        ):
+            for role in roles:
+                with self.subTest(section=section, role=role):
+                    routes = self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md")
+                    self.assertIn((target, section), routes)
+        self.assertIn((scope, "recover-a-missing-result"), self.local_routes(repair))
+        self.assertIn((scope, "return-measurements"), self.local_routes(handoff))
+
     def test_related_followups_reach_refinement(self) -> None:
         owner = (SKILLS / "gamedev-refinement/SKILL.md").resolve()
         for role in ("orchestrator", "pipeline"):

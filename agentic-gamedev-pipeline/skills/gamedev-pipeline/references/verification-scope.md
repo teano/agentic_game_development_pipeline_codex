@@ -63,7 +63,7 @@ Bind inputs, phase, subject, expected effect and actual result to each required 
 
 For a disputed property, compare matched states at the point the user experiences the result. Measure the property directly where possible. If the cause is unclear, vary one factor in an isolated control when feasible and authorized. Trace the first divergence through the consumer. A difference inside a component matters only if it affects the claimed outcome.
 
-Challenge new or changed comparisons offline on copies where possible with good, wrong and missing observations. For critical or recurring defects, or when a check passes too easily, look for a plausible violation that preserves the usual success signal. Prefer an existing failing case. Verify that the check rejects it for the intended reason and accepts the corresponding good case. Keep synthetic faults off the candidate. A verified mismatch fails. Missing, stale, contradictory or ambiguous evidence cannot pass. Independently inspect primary evidence. Use another measurement if a shared error could fool both. Resolve observer conflicts before attributing defects. Preserve unaffected comparisons.
+Challenge new or changed comparisons offline on copies where possible with good, wrong and missing observations. For critical or recurring defects, or when a check passes too easily, look for a plausible violation that preserves the usual success signal. Prefer an existing failing case. Verify that the check rejects it for the intended reason and accepts the corresponding good case. Keep synthetic faults off the candidate. A verified mismatch fails. Missing, stale, contradictory or ambiguous evidence cannot pass. The assigned independent checker inspects primary evidence. Use another measurement if a shared error could fool both. Resolve observer conflicts before attributing defects. Preserve unaffected comparisons.
 
 Keep unrelated scenarios independently runnable when one assertion fails. If an expected value is disputed, compare its setup with the actual prior state and derive the result from the source rule. Return a faulty check to its author with the evidence. Rerun the corrected case against the same candidate. Confirm it still detects the violation using a known bad example when available. Keep confirmed product defects open until verified.
 
@@ -77,6 +77,12 @@ Before retrying, identify what changed or what the next attempt distinguishes. T
 
 Use the existing evidence note. For each consequential claim distinguish what was observed, whether it met the criterion, and what remains required for delivery. Bind evidence to the actual version, method, state, environment and observer. With multiple criteria per row, report **observed** and **fully accepted** counts separately. Keep confirmed defects, missing observations and explicit exclusions distinct. A proxy covers only the property it exercises. A missing required platform stays `not_run` even if every row has a screenshot. Do not inflate counts with retries or mark an entire row failed for a missing observation alone.
 
+### Return measurements
+
+Include the decisive result in the message to the recipient. Give the candidate and attempt, condition, expected and actual values, exceptions and impact, unresolved coverage and a primary evidence locator. Include the starting point, range, units and denominator when they affect interpretation. Report [resource readiness](#release-a-resource) separately in the same return.
+
+Process large records at the source. Check the full required set, including gaps, duplicates and mixed versions where relevant. Keep raw evidence accessible there. Include the counts inline. Distinguish records from required items. Count an item as accepted only if it meets every criterion, including required uniqueness. Reconcile totals against the distinct affected items. Give exception IDs, or link directly to their list if it is large. Forward the relevant facts with the next assignment, without prescribing the independent verdict. Coordinators use the result once. Route conflicting or incomplete evidence to its owner. Preserve mandatory source readings, independent checks and full runs.
+
 ## Recheck a repair
 
 First identify an observation that could distinguish the reported failure from the correction. Use the original conditions and check the changed property directly. If the old test would pass both versions, change the observation. Repeat affected cases, the first dependent action and any required full runs. Expand across shared dependencies or uncertain impact. Avoid replaying an unrelated suite for a local change. Preserve required independent confirmation and integrated acceptance. If only the test changed, validate the revised observer and recheck claims relying on it. If a shared product input changed, trace actual consumers before keeping evidence. Reuse an unaffected claim only with demonstrably equivalent inputs and conditions. An unchanged version label is insufficient.
@@ -85,19 +91,30 @@ First identify an observation that could distinguish the reported failure from t
 
 Keep one sender per attempt and one current-session owner per mutable resource. An operator returns observations, version and [resource disposition](#release-a-resource) together to the designated recipient. A release conveys availability only. It never authorizes a repair. Do not wake an engineer just to acknowledge a release. The designated lead issues the next assignment, combining permission and resource transfer once. Keep the [repair route](../../gamedev-qa-lead/references/repair.md#select-one-sender) even when another participant is ready to act.
 
+Keep the detail with the worker. Leads coordinate routine returns directly. Send the root only a requested observation, decision, cross-boundary blocker, required gate or consolidated result. One owner updates the shared note on material changes, linking evidence instead of transcribing traffic. Preserve explicit user updates and hand off changed instructions at the next safe boundary. Continue independent work.
+
 ### Deliver a result
 
-Preserve required worker names through delegation. Use the handle actually returned at creation. Match it to the current root and assigned role before resuming work. Name the return address and delivery method on each assignment or resumption. A follow-up to someone else's worker does not change its parent. Within the current team:
+Preserve required worker names. Verify the actual handle, role and current root. In each assignment or resumption name the recipient and delivery method in the message itself. When the waiting recipient differs from the parent, explicitly instruct the worker to send the result to that address before finishing. A final reply alone goes to the parent. Resumption does not change parentage. Keep consolidated verdicts with the assigned lead.
 
-- For routine completion to the parent use the final reply once.
-- For a different active recipient awaiting information, send the result directly before finishing (in Codex, `collaboration.send_message`). A parent-only final reply can leave that recipient waiting.
-- For assigned work or a result that must resume an idle owner, use a wake-capable dispatch (`collaboration.followup_task` for an existing handle). Include the result and next authorized action together. Never send both methods for the same delivery. After a rejected address, reconcile the local roster once. Correct a routing typo only for the same verified owner within authority and only after confirming non-delivery. Never substitute a different person or bypass an explicit restriction. If direct delivery is unavailable, arrange one reachable relay.
+- For ordinary completion to the parent use the final reply once.
+- For information owed to another active recipient, address that recipient directly before finishing (in Codex, `collaboration.send_message`).
+- For work or a result needed to resume an idle owner, use a wake-capable dispatch (`collaboration.followup_task` for an existing handle). Include the result and next authorized action together. Use one route per delivery. If direct delivery is unavailable, agree on one reachable relay in this root.
+
+If an address is rejected, reconcile the local roster once. Correct a typo and resend only to the same verified owner, within authority and after confirming non-delivery. For uncertain dispatch or delivery, [reconcile the attempt](#recover-a-missing-result) before any resend or wait.
 
 ### Before waiting
 
-Supply available inputs first. Identify the specific missing result, a live producer and the path back to you. Never wait on each other or on a final reply addressed elsewhere. If the route is missing, completion is signaled without the result, or delivery is uncertain, reconcile the assignment, candidate and available completion once before waiting again. Retrieve an existing result or arrange only the missing delivery. If a nested worker was resumed without an explicit return route, a parent-only result may already exist. Check for completion before extending the wait. Repeat execution only for a real evidence gap. If no producer can act, return the precise gap. A timeout alone warrants no polling, list refresh, restart or duplicate work. For a live external operation retain its ID and observe readiness or the relevant deadline.
+Supply available inputs. Identify the missing result, a live producer and the path back to you. Never wait on each other or on a final reply addressed elsewhere. Use an expected return event or meaningful deadline when available. Within that window, leave the producer alone unless there is a separate failure signal. A tool timeout alone warrants no polling, list refresh, restart or duplicate work. For a live external operation retain its ID and observe readiness or the relevant deadline.
 
-Keep the detail with the worker. Leads coordinate routine returns directly. Send the root only a decision, cross-boundary blocker, required gate or consolidated result. One owner updates the shared note on material changes, linking evidence instead of transcribing traffic. Preserve explicit user updates and hand off changed instructions at the next safe boundary. Continue independent work.
+### Recover a missing result
+
+Reconcile the affected attempt once if dispatch or delivery failed or is uncertain, the return path is missing, or completion arrives without the result. A missed agreed return from a nested worker warrants this check because the final may have reached only its parent. Check the existing handoff, owner record or current team's completion for that worker. Keep independent work moving. Match owner, assignment, attempt, version and observation. Account for [resource readiness](#release-a-resource) separately.
+
+- **Still running:** keep the owner and restore the return path if needed. Let the work finish without repeated status checks.
+- **Already completed:** use the matching result. If only delivery is missing, request just the existing result from its owner or authorized relay. Do not rerun the work.
+- **Stale or incomplete:** preserve valid observations and parallel work. Request only the missing or invalidated checks, including any required full run. A status or release alone cannot pass a check.
+- **No reachable producer:** return the precise gap. Keep uncertain resources blocked. For interrupted operations follow [recovery](#plan-recovery) before reassignment. Never substitute another worker to bypass a restriction.
 
 ## Close the assignment
 
