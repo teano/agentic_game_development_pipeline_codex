@@ -2,6 +2,10 @@
 
 Use the current assignment and evidence note. Keep the agreed outcome, quality and required methods for every product. A simple change can need just one focused check.
 
+## Coordination boundary
+
+During implementation and refinement, both orchestrators and leads reconcile assignments, candidate identity, coverage, verdicts and unresolved decisions from concise handoffs. Workers own the operational procedures below. Do not routinely reopen source files, captures or traces to repeat their analysis. For a concrete discrepancy request the specific missing observation from its owner. Inspect only the minimum evidence needed for an authority decision or safe recovery. Preserve required source and approval checks.
+
 ## Before a costly run
 
 Before scaling an unfamiliar check, show that it distinguishes a known bad case from a working neighbor for the intended reason. Start with one representative item when possible. Confirm that inputs reach the actual target and a missing signal cannot count as success. Reuse an already validated method on equivalent inputs. If the check is faulty, fix it before spending the full run.
@@ -25,6 +29,10 @@ Finish pending changes. Confirm loaded revision, isolation, operator and prerequ
 
 During repair, replay the smallest faithful sequence. Reuse a checkpoint only if it preserves relevant history and dependencies. Invalidate affected setup after a change. Repeat required end-to-end checks on the final candidate from the prescribed entry.
 
+### Independent operation
+
+Resource allocation and operating the environment are separate duties. Preserve active locks and explicit restrictions. A prior operator has no continuing claim after release. Once the writer and previous operator finish, QA Lead assigns one independent checker at a time per shared environment. For an isolated read-only check without a lead, the stage owner assigns the checker directly. The checker chooses a discriminating input for the original risk, operates the stable candidate, observes the first response and next dependent action, then confirms cleanup and release. Use compatible checks in one session when safe. If access is restricted, record exactly what supplied evidence proves and keep independent execution open. Do not widen access or treat capture review as a run.
+
 ## Check the evidence
 
 Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
@@ -45,7 +53,9 @@ Before retrying, identify what changed or what the next attempt distinguishes. T
 
 Use the existing evidence note. For each consequential claim distinguish what was observed, whether it met the criterion, and what remains required for delivery. Bind evidence to the actual version, method, state, environment and observer. With multiple criteria per row, report **observed** and **fully accepted** counts separately. Keep confirmed defects, missing observations and explicit exclusions distinct. A proxy covers only the property it exercises. A missing required platform stays `not_run` even if every row has a screenshot. Do not inflate counts with retries or mark an entire row failed for a missing observation alone.
 
-Recheck changed dependencies and any required full runs. If only the test changed, validate the revised observer and recheck claims relying on it. If a shared product input changed, trace actual consumers before keeping evidence. Reuse an unaffected claim only with demonstrably equivalent inputs and conditions. An unchanged version label is insufficient.
+## Recheck a repair
+
+First identify an observation that could distinguish the reported failure from the correction. Use the original conditions and check the changed property directly. If the old test would pass both versions, change the observation. Repeat affected cases, the first dependent action and any required full runs. Expand across shared dependencies or uncertain impact. Avoid replaying an unrelated suite for a local change. Preserve required independent confirmation and integrated acceptance. If only the test changed, validate the revised observer and recheck claims relying on it. If a shared product input changed, trace actual consumers before keeping evidence. Reuse an unaffected claim only with demonstrably equivalent inputs and conditions. An unchanged version label is insufficient.
 
 ## Coordinate the work
 

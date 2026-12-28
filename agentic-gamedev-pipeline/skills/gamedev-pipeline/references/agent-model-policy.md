@@ -31,7 +31,7 @@ Choose by the remaining decision and the depth it needs. Specific risk and escal
 | Resolve a consequential conflict across sources that survives factual checks and changes behavior, scope or acceptance | `gpt-6.3-astra` | `xhigh` |
 | Diagnose a complex cross-system failure or race, assess a migration or independently evaluate credible risk to saved data, progress or access | `gpt-6.3-astra` | `xhigh` |
 
-The [Dev Lead](../../gamedev-dev-lead/SKILL.md) chooses engineering assignments, models and effort by operation. For a local refinement without this role, the stage owner does so. Select relevant [shared profiles](engineering-profiles.md) without treating their names as model rules. The [QA Lead](../../gamedev-qa-lead/SKILL.md) selects the smallest qualified independent roster. A profile identifies a method. Apply the operation rule separately to each delegated decision. Keep coordination with the lead and all concrete checks with specialists.
+The [Dev Lead](../../gamedev-dev-lead/SKILL.md) chooses engineering assignments, models and effort by operation. For a local refinement without this role, the stage owner does so. Select relevant [shared profiles](engineering-profiles.md) without treating their names as model rules. The [QA Lead](../../gamedev-qa-lead/SKILL.md) selects the smallest qualified independent roster. For an isolated read-only check without this lead, the stage owner assigns the independent checker directly. A profile identifies a method. Apply the operation rule separately to each delegated decision. Keep coordination with the lead and all concrete checks with specialists.
 
 Keep related routine work with the qualified [integration owner](../SKILL.md#assign-an-integrated-outcome). Isolate a harder decision where possible. Give the specialist the question, constraints and evidence. The engineer integrates and the checker verifies. If inseparable, assign the connected implementation to the specialist without extending that choice to unrelated work.
 
@@ -80,4 +80,4 @@ Keep separately assigned research under the research roles. The specification pr
 | Final architecture reviewer | `gpt-6.3-astra` | `xhigh` |
 | Documentation from verified results | `gpt-6-luna` | `medium` |
 
-These are starting settings for a user-started chat. For an authorized `spawn_agent` call pass `fork_turns="none"`, `model` and `reasoning_effort` explicitly. Record assignments in the existing implementation note when applicable. Do not create a routing log.
+These are starting settings for a user-started chat. For an authorized `spawn_agent` call pass `fork_turns="none"`, `model` and `reasoning_effort` explicitly. Apply these settings even on relay. An inherited transcript disqualifies a fresh assignment. Reconcile active work before replacement. Record assignments in the existing implementation note when applicable. Do not create a routing log.

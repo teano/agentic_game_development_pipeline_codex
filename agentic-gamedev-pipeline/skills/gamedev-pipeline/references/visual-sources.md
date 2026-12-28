@@ -39,6 +39,10 @@ Before dependent work, locate the actual original or authorized equivalent, its 
 
 For target designs use authorized originals or faithful project components. Preserve editable text, controls and actual behavior. A full-screen mockup cannot stand in for working elements. A text-only approximation, a similar generated asset or a generic widget cannot satisfy a prescribed target by resemblance alone. Recreate an unavailable element only within the assigned authority and verify it against the reference. Escalate a material departure before relying on it. Identify temporary substitutes, their replacement and the affected checks. Keep incomplete work open.
 
+## Affected variants
+
+For a broad complaint, scope the affected family by observable property, consumers and reachable states. Share the original symptom and expected differences with author and checker. Compare each distinct path or name the missing view. Group uses only when source, styling, transform and state are equivalent for that property. For color, sample matching interior regions across the fill, away from edges and text. Geometry cannot establish color. For motion, check origin and trajectory across phases. A still establishes presence only. Keep unrelated styling intact.
+
 ## Compare the candidate
 
 For each material visual risk tie the source and allowed differences to a plausible false pass. Reproduce the actual combination of content, viewport, loaded resources, active layers and transition phase. Observe the composition and input together on the [normal path](spatial-layout.md#verify-the-integrated-result). A shortcut bypassing loading, layout, animation or layer creation cannot verify the property it bypassed. Record that gap. Distinguish an incorrect first visible frame from an unsettled test capture. Check both first display and stable presentation when relevant. Preserve the affected states before repair.

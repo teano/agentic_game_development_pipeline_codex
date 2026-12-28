@@ -330,6 +330,36 @@ class SkillPackageTests(unittest.TestCase):
         self.assertIn((lead, ""), self.local_routes(repair))
         self.assertIn(coordination, self.local_routes(repair))
 
+    def test_runtime_and_repair_handoffs(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = refs / "verification-scope.md"
+        repair = SKILLS / "gamedev-qa-lead/references/repair.md"
+        for section, roles in (
+            ("coordination-boundary", ("orchestrator", "pipeline", "refinement")),
+            ("independent-operation", ("pipeline", "refinement", "qa-lead", "qa")),
+            ("recheck-a-repair", ("engineer", "refinement", "qa")),
+        ):
+            for role in roles:
+                with self.subTest(section=section, role=role):
+                    self.assertIn((scope.resolve(), section),
+                                  self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+        self.assertIn((scope.resolve(), "recheck-a-repair"), self.local_routes(repair))
+
+    def test_visual_variants_reach_both_sides_of_handoff(self) -> None:
+        source = SKILLS / "gamedev-pipeline/references/visual-sources.md"
+        for role in ("refinement", "engineer", "qa-lead", "qa"):
+            with self.subTest(role=role):
+                self.assertIn((source.resolve(), "affected-variants"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+
+    def test_fresh_dispatch_arguments_at_assignment(self) -> None:
+        for role in ("pipeline", "refinement", "qa-lead"):
+            body = (SKILLS / f"gamedev-{role}/SKILL.md").read_text(encoding="utf-8")
+            with self.subTest(role=role):
+                self.assertTrue(any(all(field in line for field in
+                                        ('fork_turns="none"', "model", "reasoning_effort"))
+                                    for line in body.splitlines()))
+
     def test_session_and_delivery_rules_are_reachable(self):
         refs = SKILLS / "gamedev-pipeline/references"
         boundary = ((refs / "artifacts-and-approval.md").resolve(), "chat-boundary")
