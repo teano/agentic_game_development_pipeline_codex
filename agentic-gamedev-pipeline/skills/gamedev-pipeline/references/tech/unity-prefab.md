@@ -1,0 +1,1 @@
+Split for independent editing, reuse or lifetime. Otherwise keep cohesive parts together. A nested prefab alone defers neither creation nor loading. Trace heavy dependencies through assets and settings. For required deferral, check the actual load path and release owner.

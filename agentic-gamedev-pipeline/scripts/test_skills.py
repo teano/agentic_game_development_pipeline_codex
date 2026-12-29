@@ -264,6 +264,12 @@ class SkillPackageTests(unittest.TestCase):
                 owner = SKILLS / f"gamedev-{role}/SKILL.md"
                 self.assertIn((rules, "organize-changed-code"), self.local_routes(owner))
 
+        review = (SKILLS / "gamedev-review/SKILL.md").read_text(encoding="utf-8")
+        general, heading, _ = review.partition("## Final architecture review")
+        self.assertTrue(heading)
+        self.assertIn("../gamedev-pipeline/references/architecture-review.md#organize-changed-code",
+                      MARKDOWN_LINK.findall(general))
+
         engineer = (SKILLS / "gamedev-engineer/SKILL.md").resolve()
         for role in ("dev-lead", "refinement"):
             with self.subTest(coordinator=role):
@@ -325,6 +331,33 @@ class SkillPackageTests(unittest.TestCase):
         architecture = self.local_routes(refs / "architecture-review.md")
         self.assertEqual({declarations}, {p for p, _ in architecture if p.is_relative_to(tech)})
         self.assertIn(((tech / "csharp.md").resolve(), ""), self.local_routes(declarations))
+
+    def test_prefab_guidance_is_optional_and_shared_by_author_and_review(self) -> None:
+        tech = SKILLS / "gamedev-pipeline/references/tech"
+        prefab = (tech / "unity-prefab.md").resolve()
+        sources = {
+            path.name for path in tech.glob("*.md")
+            if (prefab, "") in self.local_routes(path)
+        }
+        self.assertEqual({"engineer.md", "review.md"}, sources)
+        self.assertTrue(prefab.read_text(encoding="utf-8").strip())
+        self.assertFalse(self.local_routes(prefab))
+
+    def test_automation_coverage_uses_shared_evidence_and_recovery(self) -> None:
+        def automation_links(source: Path) -> set[str]:
+            return {
+                link
+                for paragraph in source.read_text(encoding="utf-8").split("\n\n")
+                if re.search(r"\bautomat(?:ed|ion)\b", paragraph, re.IGNORECASE)
+                for link in MARKDOWN_LINK.findall(paragraph)
+            }
+
+        scope = "gamedev-pipeline/references/verification-scope.md"
+        for role in ("engineer", "qa", "review"):
+            with self.subTest(role=role):
+                links = automation_links(SKILLS / f"gamedev-{role}/SKILL.md")
+                self.assertIn(f"../{scope}#check-the-evidence", links)
+        self.assertIn("#recover-a-failed-check", automation_links(SKILLS / scope))
 
     def test_observation_and_recovery_follow_existing_roles(self) -> None:
         ref = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()

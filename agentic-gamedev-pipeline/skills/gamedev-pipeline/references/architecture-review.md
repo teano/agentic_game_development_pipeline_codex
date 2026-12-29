@@ -18,7 +18,11 @@ Carry forward the relevant locator, reuse or extension point, necessary change a
 
 Write for the next engineer who must diagnose or change the behavior. Keep the existing integration path. It can forward events and consume results without owning every decision. When adding state, identify who starts, updates, completes and resets it. For an independent lifecycle, prefer a focused type that holds the state and rules together. Keep a simple change local if extraction would only add forwarding or split one decision across types.
 
+For tuning, give each value one owner. Name fixed rules as constants. Serialize editable local overrides where supported. Prefer existing shared configuration for reusable settings. Derive coupled layers from shared geometry. Keep live state private and out of shared defaults.
+
 Make responsibilities discoverable in the source tree. Group related files by purpose within the project's layout. When designing or checking types, apply any [declaration rules](tech/declarations.md) missing from the assignment. Minimize visibility, keep state private and preserve public contracts, serialization and required generated bindings. Do not widen access to the host's internals to make an extraction work.
+
+For coupled outputs, trace one proposed parameter change in review. Check evidence that intended dependents follow it, allowed differences persist and unrelated instances and saved overrides remain intact.
 
 Apply these rules to new work inside existing files too. Preserve unrelated legacy declarations and generated code. A permitted local pattern or a nearby example is not a mandate. If a binding project rule conflicts, use the [project fit check](#fit-the-current-project) before the affected edit.
 

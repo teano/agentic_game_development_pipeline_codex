@@ -65,6 +65,8 @@ Report separately whether the operator finished, whether the affected resource i
 
 ## Check the evidence
 
+For automated claims, match the paths actually checked, snapshot and active configuration to the change, including conditional code. A clean exit alone cannot establish coverage. Distinguish out-of-scope inputs from missing required checks. Separate warnings and [tool failures](#recover-a-failed-check) from verified defects.
+
 Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction or that a visible effect ended. Assert observable behavior independently of private diagnostics. Verify that the caller rejects a known mismatch. If it reads only the exit status, a printed failure with status zero is insufficient. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
 
 For a disputed property, compare matched states at the point the user experiences the result. Measure the property directly where possible. If the cause is unclear, vary one factor in an isolated control when feasible and authorized. Trace the first divergence through the consumer. A difference inside a component matters only if it affects the claimed outcome.

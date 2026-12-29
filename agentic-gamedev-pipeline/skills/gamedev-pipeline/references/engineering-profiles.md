@@ -31,8 +31,8 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 
 For an authorized build, the engineer checks the selected target, revision and effective loaded inputs against approved changes before expensive work. Resolve stale state only within authority. Preserve the previous artifact and user state. Identify the resulting package, report errors even on nominal success and confirm [release or block](verification-scope.md#release-a-resource). For authorized package verification, independent QA confirms the actual artifact. A source run cannot establish the package result.
 
-**Author.** Exercise the first real producer-to-consumer path. Check initialization, lifetime, disposal and an interrupted return. Record which consumers become stale after a shared change.
-**QA.** Check the joined version. Change callback order or reopen with an old operation pending. Verify one effect and the first dependent action. Mark simulated boundaries explicitly.
+**Author.** Exercise the first real producer-to-consumer path. Check initialization, lifetime, disposal and an interrupted return. On close, replacement or reuse, invalidate stale work before callbacks. Have the owner release each acquisition once, including late results. Preserve borrowed resources. Record which consumers become stale after a shared change.
+**QA.** Check the joined version. Reorder callbacks or deliver an old result after reopening. Check cleanup and re-entry. Verify one effect and the first dependent action. Mark simulated boundaries explicitly.
 
 ### Verify derived artifacts
 
@@ -49,9 +49,9 @@ The engineer owns authorized changes to the common launcher, capture and cleanup
 ## Data and persistence
 
 **Author.** Verify the next read after writing and the identity that binds stored state to content. Use [isolated data](verification-scope.md#protect-user-data) for migration or recovery.
-**QA.** Change applicable ordering, version or input defaults. Check backward compatibility, retries, retained values and unrelated records after reopening. Do not write to user data for a test.
+**QA.** Change applicable ordering, version or input defaults. Check backward compatibility, retries, retained values and unrelated records after reopening. After restore, verify the next action, emitted events and slot isolation where applicable. Do not write to user data for a test.
 
 ## Performance and diagnosis
 
-**Author.** Reproduce the problem with a matched working case. Isolate preparation, operation, observation and cleanup. Bound resource use and preserve the first useful divergence.
+**Author.** Reproduce the problem with a matched working case. Isolate preparation, operation, observation and cleanup. Bound resource use and preserve the first useful divergence. For repeated work, measure relevant peaks, cumulative writes and retained state after cleanup at representative volume. Time saves and loads separately.
 **QA.** Separate measured facts from possible causes and technical recommendations. Identify version, environment, workload and observer limits. [Challenge the measurement](verification-scope.md#check-the-evidence) with a control before a large run. Compare equivalent workloads and outcomes, including failed or skipped cases. Distinguish product cost from the test harness.
