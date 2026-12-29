@@ -20,7 +20,7 @@ Use only the relevant sections. Combine methods freely. These are prompts for ju
 ## Animation and motion
 
 **Author.** Follow the [common timeline](motion-and-sound.md) through anticipation, contact, effect and return. Inspect neighboring frames and extremes in context. For articulated poses check the whole chain, bend direction and surface contact from useful angles. Exercise interrupted and resumed movement when supported.
-**QA.** Vary frame spacing or switch timing sources where allowed. Check the visible transition and effect count around the decisive frame. A correct endpoint can hide a jump, twist or overlapping contour. Seek another view when contact is hidden.
+**QA.** Check [time boundaries](behavior-and-acceptance.md#check-time-boundaries) and switch timing sources when relevant and allowed. Check the visible transition and effect count around the decisive frame. A correct endpoint can hide a jump, twist or overlapping contour. Seek another view when contact is hidden.
 
 ## Spatial behavior and physics
 

@@ -256,6 +256,38 @@ class SkillPackageTests(unittest.TestCase):
                     self.local_routes(owner),
                 )
 
+    def test_code_organization_reaches_design_local_repairs_and_review(self) -> None:
+        rules = (SKILLS / "gamedev-pipeline/references/architecture-review.md").resolve()
+        for role in ("specification", "development-plan", "dev-lead", "pipeline",
+                     "refinement", "engineer", "review"):
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((rules, "organize-changed-code"), self.local_routes(owner))
+
+        engineer = (SKILLS / "gamedev-engineer/SKILL.md").resolve()
+        for role in ("dev-lead", "refinement"):
+            with self.subTest(coordinator=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((engineer, ""), self.local_routes(owner))
+
+    def test_time_boundaries_reach_planning_authors_and_independent_checks(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        rules = (refs / "behavior-and-acceptance.md").resolve()
+        sources = [SKILLS / f"gamedev-{role}/SKILL.md"
+                   for role in ("development-plan", "engineer", "qa")]
+        sources.extend((refs / "engineering-profiles.md", refs / "verification-scope.md"))
+        for source in sources:
+            with self.subTest(source=source.relative_to(SKILLS)):
+                self.assertIn((rules, "check-time-boundaries"), self.local_routes(source))
+
+    def test_documented_roles_are_reachable_from_the_package(self) -> None:
+        entries = {(SKILLS / name / "SKILL.md").resolve() for name in PUBLIC_SKILLS}
+        documented = {path for path, _ in self.local_routes(REPOSITORY / "README.md")}
+        self.assertFalse(entries - documented)
+        pipeline = SKILLS / "gamedev-pipeline/SKILL.md"
+        finisher = SKILLS / "gamedev-documentation-finisher/SKILL.md"
+        self.assertIn((finisher.resolve(), ""), self.local_routes(pipeline))
+
     def test_setup_and_evidence_rules(self) -> None:
         scope = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()
         for role, anchor in (

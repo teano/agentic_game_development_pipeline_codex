@@ -19,7 +19,7 @@ Name the unresolved criterion and decisive observation. Trace changes through co
 - Share expensive setup and batch compatible observations on one real path only if earlier actions cannot mask failure or contaminate later state. Keep each result attributable and independently repeatable. Keep distinct starts, resets, platforms and explicit repetitions separate. A cold start cannot prove a live transition.
 - Independent QA exercises required interactions on the candidate. Keep final integrated acceptance and architecture review. Author evidence can guide QA but cannot supply independent execution.
 
-For a stateful change, test the riskiest transition before scaling. Enter normally, interrupt or reuse the same instance and observe the first affected frame or event, the stable result and the next action. Vary timing around commitment, dismissal or a switch of clocks when relevant. Compare a working neighbor. Keep cold entry separate. Distinguish readiness of the observer from first presentation of the product. A later clean frame cannot clear a first-frame defect.
+For a stateful change, test the riskiest transition before scaling. Enter normally, interrupt or reuse the same instance and observe the first affected frame or event, the stable result and the next action. Check [time boundaries](behavior-and-acceptance.md#check-time-boundaries) around commitment, dismissal or a switch of clocks when relevant. Compare a working neighbor. Keep cold entry separate. Distinguish readiness of the observer from first presentation of the product. A later clean frame cannot clear a first-frame defect.
 
 ## Prepare the environment
 

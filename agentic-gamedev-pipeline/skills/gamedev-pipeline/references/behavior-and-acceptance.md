@@ -35,3 +35,9 @@ Try to satisfy the written check while violating the intended result. Look for a
 - For a visible, audible or timed effect, identify the moment and viewpoint that distinguish success from a plausible failure. Check the unaffected behavior as well. If a normal route and a fallback look identical, include an observation that distinguishes them.
 
 Keep the governing condition, consequence and basis in the product document during Requirements. Carry the distinguishing example into design, planned verification and actual observations when applicable. Later stages may improve a test without changing what the owner has agreed to accept.
+
+## Check time boundaries
+
+When elapsed time controls a decision, use the specified clock and determine which side includes the boundary. Compare the same active interval in representative supported step sizes, including repeated small steps and a long update crossing transitions where possible. Check the nearest supported points on either side and the exact boundary when reachable. Observe the decision, event identities, order, count and next available action. Check remaining time after a transition and pause or resume when relevant.
+
+Derive the expectation independently from the contract and actual input steps. Distinguish accumulated rounding from a genuinely different interval. Respect intentional differences such as fixed simulation ticks and capped deltas. If a product rule is unclear, record the observed difference and resolve that rule before declaring a defect. Choose cases by risk. No fixed rate matrix is required.
