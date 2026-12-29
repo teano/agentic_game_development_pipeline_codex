@@ -18,9 +18,9 @@ Carry forward the relevant locator, reuse or extension point, necessary change a
 
 Write for the next engineer who must diagnose or change the behavior. Keep the existing integration path. It can forward events and consume results without owning every decision. When adding state, identify who starts, updates, completes and resets it. For an independent lifecycle, prefer a focused type that holds the state and rules together. Keep a simple change local if extraction would only add forwarding or split one decision across types.
 
-Make responsibilities discoverable in the source tree. Group related files by purpose within the project's layout. For new handwritten C# types, use one namespace-level type per matching file, including classes, records, structs, enums, interfaces and delegates. Do not nest new types or split responsibilities across `partial` declarations. Limit implementation types to `internal` or narrower access by default. Keep their state private. Preserve public contracts, serialization and required generated bindings. Do not widen access to the host's internals to make an extraction work.
+Make responsibilities discoverable in the source tree. Group related files by purpose within the project's layout. When designing or checking types, apply any [declaration rules](tech/declarations.md) missing from the assignment. Minimize visibility, keep state private and preserve public contracts, serialization and required generated bindings. Do not widen access to the host's internals to make an extraction work.
 
-Apply these rules to new work inside existing files too. Preserve unrelated legacy declarations and generated code. A local option to nest types or a nearby example does not require nesting. If a binding project rule conflicts, use the [project fit check](#fit-the-current-project) before the affected edit.
+Apply these rules to new work inside existing files too. Preserve unrelated legacy declarations and generated code. A permitted local pattern or a nearby example is not a mandate. If a binding project rule conflicts, use the [project fit check](#fit-the-current-project) before the affected edit.
 
 ## Check changed boundaries
 
@@ -58,7 +58,7 @@ Apply the following criteria when a change introduces a module, a dependency bet
   element makes each decision and which collaborators it may call or mutate.
   Inspect changed scripts for mixed responsibilities, duplicate decisions,
   hidden dependencies and lifecycle or initialization in the wrong layer.
-  Read the affected type across its partial declarations. Trace a plausible
+  Read the affected responsibility across all its files. Trace a plausible
   next change to the same behavior. Identify which decisions and state would
   have to change together. Flag avoidable coupling with its concrete effect
   and the smallest correction in scope.

@@ -1,6 +1,6 @@
 # Shared engineering and QA profiles
 
-Use only the relevant sections. Combine methods freely. These are prompts for judgment, not separate jobs or required reports. Start from the approved example, the current consumer and allowed differences. Agree on the observable property and the nearby wrong outcome that could look right. Let the author choose a solution and [independent QA](../../gamedev-qa/references/profiles.md) choose how to challenge it on the same candidate. A missing view or inaccessible runtime leaves that claim open.
+Use only the relevant sections. Combine methods freely. These are prompts for judgment, not separate jobs or required reports. Start from the approved example, the current consumer and allowed differences. Agree on a stable consumer observation and a nearby wrong outcome for each consequential effect. Prefer existing observations. If necessary, agree on an authorized test adapter without changing production behavior or exposing internals. Let the author choose a solution and [independent QA](../../gamedev-qa/references/profiles.md) choose how to challenge it on the same candidate. A missing view or inaccessible runtime leaves that claim open.
 
 ## Gameplay and rules
 

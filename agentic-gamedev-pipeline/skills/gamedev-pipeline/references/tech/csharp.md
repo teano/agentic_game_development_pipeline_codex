@@ -1,0 +1,1 @@
+Every new handwritten C# type belongs at namespace scope in its own matching file. No nesting. Inspect all `partial` declarations together. Never split responsibilities across them. Default implementation visibility to `internal` or narrower. Preserve assembly boundaries, serialization and required generator bindings.

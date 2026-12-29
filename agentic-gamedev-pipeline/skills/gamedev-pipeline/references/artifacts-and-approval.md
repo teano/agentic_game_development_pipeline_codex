@@ -70,6 +70,8 @@ After a topic switch or compaction in this root, reconcile that state with the c
 
 ## Short stage handoff
 
+Select [engineering](tech/engineer.md), [QA](tech/qa.md) or [review](tech/review.md) links by current operation and consumer. Pass only relevant links. Combine profiles when needed. Reference equivalent project rules once and retain uncovered constraints. Reselect when the task, path or runtime changes. Without a match, follow common and project rules.
+
 Return the stage's `PRD_READY`, `SPEC_READY` or `PLAN_READY`, checkout, feature directory/ID, canonical artifact and bound source identities, approval actor/locator, limits, evidence, remaining gaps and next action.
 
 Even a short assignment must stand alone. For delegated work include the applicable role entry point, then identify who can act, who needs the result and [how it reaches them](verification-scope.md#deliver-a-result), including after a change of sender. Name the source to start from and the observable check that proves success. Explain the goal, why it matters and what must stay intact. Include relevant criteria, the candidate or preparation fixture as applicable, permitted paths, open findings and direct source links. Locators are starting points. Workers can follow any relevant dependency within scope. Preserve required full readings. Put the decisive [measurements](verification-scope.md#return-measurements) in the handoff itself. Link the full record. No extra form or state file.

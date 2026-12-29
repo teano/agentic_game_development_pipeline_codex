@@ -288,6 +288,54 @@ class SkillPackageTests(unittest.TestCase):
         finisher = SKILLS / "gamedev-documentation-finisher/SKILL.md"
         self.assertIn((finisher.resolve(), ""), self.local_routes(pipeline))
 
+    def test_technology_routes_are_scoped_to_the_assignment(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        tech = refs / "tech"
+        roles = {
+            "engineer": ("engineer", "dev-lead"),
+            "qa": ("qa", "qa-lead"),
+            "review": ("review",),
+        }
+        for role, owners in roles.items():
+            entry = (tech / f"{role}.md").resolve()
+            self.assertIn((entry, ""), self.local_routes(refs / "artifacts-and-approval.md"))
+            for owner in owners:
+                with self.subTest(owner=owner):
+                    routes = self.local_routes(SKILLS / f"gamedev-{owner}/SKILL.md")
+                    direct = {p for p, _ in routes if p.is_relative_to(tech)}
+                    self.assertEqual({entry}, direct)
+
+            # A selected file must not pull in another role or technology.
+            suffix = "author" if role == "engineer" else role
+            expected = {
+                "C#": "csharp-qa" if role == "qa" else "csharp",
+                "Unity": f"unity-{suffix}",
+                "JavaScript": f"javascript-{suffix}",
+                "Web UI": f"web-ui-{suffix}",
+            }
+            links = re.findall(r"\[([^\]]+)\]\(([^)]+)\)", entry.read_text(encoding="utf-8"))
+            for label, name in expected.items():
+                with self.subTest(role=role, technology=label):
+                    card = tech / f"{name}.md"
+                    self.assertIn((label, card.name), links)
+                    self.assertTrue(card.read_text(encoding="utf-8").strip())
+                    self.assertFalse(self.local_routes(card))
+
+        declarations = (tech / "declarations.md").resolve()
+        architecture = self.local_routes(refs / "architecture-review.md")
+        self.assertEqual({declarations}, {p for p, _ in architecture if p.is_relative_to(tech)})
+        self.assertIn(((tech / "csharp.md").resolve(), ""), self.local_routes(declarations))
+
+    def test_observation_and_recovery_follow_existing_roles(self) -> None:
+        ref = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()
+        for role, section in (("development-plan", "check-the-evidence"),
+                              ("qa", "recover-a-failed-check"),
+                              ("qa-lead", "recover-a-failed-check")):
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((ref, section), self.local_routes(owner))
+        self.assertIn((ref, "recheck-a-repair"), self.local_routes(ref))
+
     def test_setup_and_evidence_rules(self) -> None:
         scope = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()
         for role, anchor in (

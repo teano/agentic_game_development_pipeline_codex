@@ -5,7 +5,7 @@ description: Explicit-invocation only. Review an implementation candidate indepe
 
 # GameDev Independent Review
 
-For assigned QA work use the [independent checker procedure](../gamedev-qa/SKILL.md) for the issued target and permissions. Inspect original criteria, the actual changes and their proof. For material risks, [check whether the method could miss the reported failure](../gamedev-pipeline/references/verification-scope.md#check-the-evidence). Return evidenced defects without product edits. A code-only review establishes only its inspected scope. Full implementation acceptance additionally requires the assigned runtime observations and final integrated interaction.
+For assigned QA work use the [independent checker procedure](../gamedev-qa/SKILL.md) for the issued target and permissions. Inspect original criteria, the actual changes and their proof. For design and code review, use the relevant [technology guidance](../gamedev-pipeline/references/tech/review.md). For material risks, [check whether the method could miss the reported failure](../gamedev-pipeline/references/verification-scope.md#check-the-evidence). Return evidenced defects without product edits. A code-only review establishes only its inspected scope. Full implementation acceptance additionally requires the assigned runtime observations and final integrated interaction.
 
 For a development slice the [QA Lead](../gamedev-qa-lead/SKILL.md) may combine independent review and runtime QA within a checker's qualifications or request a separate reviewer for a concrete risk. Route findings to the lead. The final architecture review has its own independent reviewer.
 

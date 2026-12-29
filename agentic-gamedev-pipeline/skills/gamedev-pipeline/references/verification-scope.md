@@ -65,17 +65,25 @@ Report separately whether the operator finished, whether the affected resource i
 
 ## Check the evidence
 
-Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
+Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction or that a visible effect ended. Assert observable behavior independently of private diagnostics. Verify that the caller rejects a known mismatch. If it reads only the exit status, a printed failure with status zero is insufficient. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
 
 For a disputed property, compare matched states at the point the user experiences the result. Measure the property directly where possible. If the cause is unclear, vary one factor in an isolated control when feasible and authorized. Trace the first divergence through the consumer. A difference inside a component matters only if it affects the claimed outcome.
 
 Challenge new or changed comparisons offline on copies where possible with good, wrong and missing observations. For critical or recurring defects, or when a check passes too easily, look for a plausible violation that preserves the usual success signal. Prefer an existing failing case. Verify that the check rejects it for the intended reason and accepts the corresponding good case. Keep synthetic faults off the candidate. A verified mismatch fails. Missing, stale, contradictory or ambiguous evidence cannot pass. The assigned independent checker inspects primary evidence. Use another measurement if a shared error could fool both. Resolve observer conflicts before attributing defects. Preserve unaffected comparisons.
 
-Keep unrelated scenarios independently runnable when one assertion fails. If an expected value is disputed, compare its setup with the actual prior state and derive the result from the source rule. Return a faulty check to its author with the evidence. Rerun the corrected case against the same candidate. Confirm it still detects the violation using a known bad example when available. Keep confirmed product defects open until verified.
+Keep unrelated scenarios independently runnable when one assertion fails. If an expected value is disputed, compare its setup with the actual prior state and derive the result from the source rule. For a faulty observer, [recover the check](#recover-a-failed-check). Keep confirmed product defects open until verified.
 
 ## Recover a failed check
 
-Before fixing the product, check whether the intended action actually reached the target under real conditions and whether the observer could detect its effect. Separate test, environment, evidence and product failures. Record the input, last confirmed event and first divergence. A timeout proves neither failure nor termination. Confirm ownership and quiescence before reuse. An aborted run is diagnostic only. Apply the [recovery plan](#plan-recovery) and [verify restoration](#restore-the-environment).
+Before fixing the product, check whether the intended action actually reached the target under real conditions and whether the observer could detect its effect. Route each result by the established cause.
+
+- A verified product mismatch follows the existing repair route.
+- Operators may fix their isolated probes within scope. Route shared tooling via the assigning lead to the engineering coordinator. Check-only work grants no product edits.
+- Missing access, capability or evidence leaves the specific claim open. Seek another authorized observation or report the gap to the assignment owner. Keep independent findings and checks moving.
+
+Record the corrected observer version and [qualify it](#check-the-evidence). Retest the same candidate for external test fixes. If the delivered tree changed, identify the new candidate and [recheck affected claims](#recheck-a-repair). QA owns independent acceptance.
+
+Record the input, last confirmed event and first divergence. A timeout proves neither failure nor termination. Confirm ownership and quiescence before reuse. An aborted run is diagnostic only. Apply the [recovery plan](#plan-recovery) and [verify restoration](#restore-the-environment).
 
 Before retrying, identify what changed or what the next attempt distinguishes. Test readiness, bindings and the observer on the smallest reproduction. Preserve the criterion and tolerance. Do not extend waits just to pass. Resume the missing path and invalidated checks. Follow the [repair procedure](../SKILL.md#persist-through-recoverable-failures) for recurrence or regression.
 
