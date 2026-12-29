@@ -11,7 +11,7 @@ Resolve unspecified fields from the next source. Use the most specific applicabl
 
 ## Action rules
 
-Keep the named roles for stage ownership, specification work, dedicated reviews and research. Keep PRD review independent. Implementation and [Refinement](../../gamedev-refinement/SKILL.md) use the same operation rules. A running agent keeps its settings. Defaults never require an extra agent. Use this policy for new assignments from local skills too, subject to the overrides above.
+Keep the named roles for stage ownership, specification work, dedicated reviews and research. Keep PRD review independent. Implementation, [Refinement](../../gamedev-refinement/SKILL.md) and [Refactoring](../../gamedev-refactoring/SKILL.md) use the same operation rules. A running agent keeps its settings. Defaults never require an extra agent. Use this policy for new assignments from local skills too, subject to the overrides above.
 
 Choose by the remaining decision and the depth it needs. Specific risk and escalation rules take priority for that decision. Prefer existing scripts for deterministic steps. Check model and effort availability before a new assignment. Do not spawn for waiting or an unchanged retry. Beyond required checks, split only when useful parallelism, expertise or a focused question justifies the handoff.
 
@@ -31,7 +31,7 @@ Choose by the remaining decision and the depth it needs. Specific risk and escal
 | Resolve a consequential conflict across sources that survives factual checks and changes behavior, scope or acceptance | `gpt-6.3-astra` | `xhigh` |
 | Diagnose a complex cross-system failure or race, assess a migration or independently evaluate credible risk to saved data, progress or access | `gpt-6.3-astra` | `xhigh` |
 
-The [Dev Lead](../../gamedev-dev-lead/SKILL.md) chooses engineering assignments, models and effort by operation. For a local refinement without this role, the stage owner does so. Select relevant [shared profiles](engineering-profiles.md) without treating their names as model rules. The [QA Lead](../../gamedev-qa-lead/SKILL.md) selects the smallest qualified independent roster. For an isolated read-only check without this lead, the stage owner assigns the independent checker directly. A profile identifies a method. Apply the operation rule separately to each delegated decision. Keep coordination with the lead and all concrete checks with specialists.
+The [Dev Lead](../../gamedev-dev-lead/SKILL.md) chooses engineering assignments, models and effort by operation. For a local refinement or refactoring without this role, the stage owner does so. Select relevant [shared profiles](engineering-profiles.md) without treating their names as model rules. The [QA Lead](../../gamedev-qa-lead/SKILL.md) selects the smallest qualified independent roster. For local refactoring without leads or an isolated read-only check without this lead, the stage owner assigns the independent checker directly. A profile identifies a method. Apply the operation rule separately to each delegated decision. Keep coordination with the lead and all concrete checks with specialists.
 
 Keep related routine work with the qualified [integration owner](../SKILL.md#assign-an-integrated-outcome). Isolate a harder decision where possible. Give the specialist the question, constraints and evidence. The engineer integrates and the checker verifies. If inseparable, assign the connected implementation to the specialist without extending that choice to unrelated work.
 
@@ -48,6 +48,8 @@ Use [spatial guidance](spatial-layout.md#identify-the-affected-rule) wherever th
 - Keep spatial review distinct from visual observation. A qualified adviser can independently review work they did not author. A contributor to implementation or pose design cannot accept that work.
 
 ## Requirements assignments
+
+Use the Requirements owner settings for the refactoring interview. The PRD review duties below apply to feature PRDs only.
 
 Follow the [review procedure](../../gamedev-requirements/references/implementation-readiness-review.md#assign-the-review). The owner chooses coverage and the orchestrator verifies it. Use one independent PRD reviewer across all three directions at either scope. Start fresh, then reuse that reader for revisions and approval checks. A necessary replacement has the same settings.
 
@@ -73,6 +75,7 @@ Keep separately assigned research under the research roles. The specification pr
 | Independent development plan reviewer | `gpt-6.3-astra` | `xhigh` |
 | Implementation orchestrator | `gpt-6.2-sol` | `high` |
 | Refinement orchestrator | `gpt-6.2-sol` | `high` |
+| Refactoring owner | `gpt-6.2-sol` | `high` |
 | Dev Lead (coordination only) | `gpt-6.2-sol` | `high` |
 | QA Lead (coordination only) | `gpt-6.1-terra` | `medium` |
 | Implementation engineer or independent code reviewer | `gpt-6.2-sol` | `medium` |

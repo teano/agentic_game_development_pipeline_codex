@@ -1,11 +1,21 @@
 ---
 name: gamedev-orchestrator
-description: Explicit-invocation only. Use for `$gamedev-orchestrator` or an explicit request for this full-cycle mode. Work through game-feature requirements with the user and obtain human PRD approval, then delegate Specification, Planning and Implementation automatically in the same chat within that scope.
+description: Explicit-invocation only. Use for `$gamedev-orchestrator` or an explicit request for this full-cycle mode, including requested refactoring. For a feature obtain human PRD approval and coordinate technical delivery. For refactoring use the separate plan route.
 ---
 
 # GameDev Orchestrator
 
-Use fresh agents for all roles in a new root. Own the authorized full cycle in one persistent root chat: Requirements with the user, then Specification, Planning and Implementation through their stage owners. Retain the original obligations and real authority across handoffs. This entrypoint grants no activation from ordinary product discussion and does not replace any stage's procedure.
+Start stage owners without inherited transcripts (`fork_turns="none"`). Use the [shared handoff](../gamedev-pipeline/references/artifacts-and-approval.md#short-stage-handoff) with actual decisions, complete relevant criteria and primary sources. Select [model and effort](../gamedev-pipeline/references/agent-model-policy.md) per assignment. Agree on the [return route](../gamedev-pipeline/references/verification-scope.md#deliver-a-result) and [recover missing results](../gamedev-pipeline/references/verification-scope.md#recover-a-missing-result) before repeating work.
+
+## Optional refactoring
+
+Only on explicit request, delegate [Refactoring](../gamedev-refactoring/SKILL.md) to one stage owner. For a refactoring-only request use that route instead of the feature cycle below. Keep this root as the user's contact and relay the exact plan, approval, scope changes and results. The owner delegates the [refactoring interview](../gamedev-requirements/SKILL.md#refactoring-assignment). Do not start a parallel PRD or nested orchestrator.
+
+When requested alongside a feature, agree the boundary and order. Run it at a stable handoff before feature work or on an identified integrated state. Before editing, check the refactoring plan against binding feature requirements, specification and plan. Return conflicts to their owners for revision and current approval of affected documents first. Preserve feature approval requirements. Separate feature changes from refactoring comparisons. Hand off only after affected writers have stopped. Return affected feature obligations to their existing owners for renewed acceptance and review. A refactoring verdict cannot close those obligations. Reconcile resulting versions and repeat affected checks before downstream work or final delivery. A blocked stage keeps its obligations open. Ordinary feature delivery and follow-up repairs do not trigger this route.
+
+## Feature cycle
+
+The remaining sections apply to feature work only. Start them after any requested prerequisite refactoring returns. Use fresh agents for all roles in a new root. Own the authorized full cycle in one persistent root chat: Requirements with the user, then Specification, Planning and Implementation through their stage owners. Retain the original obligations and real authority across handoffs. This entrypoint grants no activation from ordinary product discussion and does not replace any stage's procedure.
 
 ## Establish the cycle
 
@@ -13,7 +23,7 @@ Use the shared [project, artifact and approval procedure](../gamedev-pipeline/re
 
 Keep this root as the cycle coordinator. Delegate each stage to a real bounded owner using its linked skill; do not author the PRD, specification, plan or product changes in the root. Pass the user's actual decisions and questions between the Requirements owner and user without inventing answers. Keep the same root chat throughout; do not create user-owned chats, goals, automations or another workflow controller to run the cycle.
 
-Start stage owners without inherited transcripts (`fork_turns="none"`). Use the [shared handoff](../gamedev-pipeline/references/artifacts-and-approval.md#short-stage-handoff) with actual decisions, complete relevant criteria and primary sources. Select [model and effort](../gamedev-pipeline/references/agent-model-policy.md) per assignment. Keep the [same role for every specification](../gamedev-pipeline/references/agent-model-policy.md#specification-assignments). Reuse the owner for corrections. Reconcile WIP and confirm quiescence before replacing a lost owner.
+Keep the [same role for every specification](../gamedev-pipeline/references/agent-model-policy.md#specification-assignments). Reuse the owner for corrections. Reconcile WIP and confirm quiescence before replacing a lost owner.
 
 ## Work through Requirements with the user
 

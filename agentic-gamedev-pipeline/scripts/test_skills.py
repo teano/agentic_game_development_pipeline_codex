@@ -26,6 +26,7 @@ PUBLIC_SKILLS = {
     "gamedev-specification",
     "gamedev-development-plan",
     "gamedev-orchestrator",
+    "gamedev-refactoring",
     "gamedev-pipeline",
     "gamedev-refinement",
     "gamedev-engineer",
@@ -59,6 +60,75 @@ class SkillPackageTests(unittest.TestCase):
                                     and any(ch.isalpha() for ch in line)
                                     for line in instructions.splitlines()),
                                 f"{name} has no instructions outside links")
+
+    def test_refactoring_has_distinct_plan_and_feature_routes(self) -> None:
+        entry = (SKILLS / "gamedev-refactoring/SKILL.md").resolve()
+        interview = (SKILLS / "gamedev-requirements/SKILL.md").resolve()
+        plan = (entry.parent / "references/plan.md").resolve()
+        full = SKILLS / "gamedev-orchestrator/SKILL.md"
+        self.assertIn((entry, ""), self.local_routes(full))
+        self.assertIn((interview, "refactoring-assignment"), self.local_routes(full))
+        self.assertIn((interview, ""), self.local_routes(full))
+        self.assertIn((plan, ""), self.local_routes(interview))
+        self.assertIn((entry, ""), self.local_routes(interview))
+        routes = self.local_routes(entry)
+        self.assertIn((interview, "refactoring-assignment"), routes)
+        self.assertIn((plan, "decision-plan"), routes)
+        self.assertIn((plan, "changes-and-resumption"), routes)
+        for stage in ("specification", "development-plan", "pipeline"):
+            with self.subTest(stage=stage):
+                skill = (SKILLS / f"gamedev-{stage}/SKILL.md").resolve()
+                self.assertIn((skill, ""), self.local_routes(full))
+                self.assertNotIn(skill, {path for path, _ in routes})
+
+    def test_refactoring_uses_one_shared_comparison_and_repair_route(self) -> None:
+        entry = (SKILLS / "gamedev-refactoring/SKILL.md").resolve()
+        evidence = (entry.parent / "references/evidence.md").resolve()
+        routes = self.local_routes(entry)
+        for role in ("engineer", "qa", "dev-lead", "qa-lead"):
+            with self.subTest(role=role):
+                owner = (SKILLS / f"gamedev-{role}/SKILL.md").resolve()
+                self.assertIn((owner, ""), routes)
+                self.assertIn((evidence, "before-editing"), self.local_routes(owner))
+        review = (SKILLS / "gamedev-review/SKILL.md").resolve()
+        self.assertIn((review, "final-architecture-review"), routes)
+        self.assertIn((evidence, "judge-the-candidate"), self.local_routes(review))
+        self.assertIn((evidence, "before-editing"), routes)
+        self.assertIn((evidence, "judge-the-candidate"), routes)
+        repair = (SKILLS / "gamedev-qa-lead/references/repair.md").resolve()
+        self.assertIn((repair, "select-one-sender"), routes)
+        scope = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()
+        for section in ("coordination-boundary", "recover-a-missing-result", "recheck-a-repair", "release-a-resource",
+                        "close-the-assignment", "coordinate-the-work"):
+            with self.subTest(section=section):
+                self.assertIn((scope, section), routes)
+        checks = self.local_routes(evidence)
+        for section in ("check-the-evidence", "protect-user-data", "recover-a-failed-check",
+                        "restore-the-environment"):
+            with self.subTest(section=section):
+                self.assertIn((scope, section), checks)
+
+    def test_dependent_returns_and_reuse_have_shared_rules(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        profiles = (refs / "engineering-profiles.md").resolve()
+        evidence = SKILLS / "gamedev-refactoring/references/evidence.md"
+        for role in ("qa", "engineer", "dev-lead", "qa-lead", "refactoring"):
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((scope, "deliver-a-result"), self.local_routes(owner))
+        for source in (evidence, SKILLS / "gamedev-engineer/SKILL.md",
+                       SKILLS / "gamedev-qa/SKILL.md"):
+            with self.subTest(source=source.name, role=source.parent.name):
+                self.assertIn((scope, "challenge-changed-dependencies"), self.local_routes(source))
+                self.assertIn((profiles, "test-infrastructure"), self.local_routes(source))
+        self.assertIn((scope, "prepare-checks"), self.local_routes(profiles))
+        self.assertIn((scope, "report-coverage"), self.local_routes(profiles))
+        instructions = scope.read_text(encoding="utf-8")
+        delivery = instructions.split("### Deliver a result", 1)[1].split("\n### ", 1)[0]
+        self.assertIn("collaboration.followup_task", delivery)
+        self.assertIn("collaboration.send_message", delivery)
+        self.assertIn("#recover-a-missing-result", MARKDOWN_LINK.findall(delivery))
 
     def test_explicit_invocation_and_ui_metadata(self) -> None:
         for name in sorted(PUBLIC_SKILLS):
@@ -682,6 +752,7 @@ class SkillPackageTests(unittest.TestCase):
             "Independent development plan reviewer": ("gpt-6.3-astra", "xhigh"),
             "Implementation orchestrator": ("gpt-6.2-sol", "high"),
             "Refinement orchestrator": ("gpt-6.2-sol", "high"),
+            "Refactoring owner": ("gpt-6.2-sol", "high"),
             "Implementation engineer or independent code reviewer": ("gpt-6.2-sol", "medium"),
             "Dev Lead (coordination only)": ("gpt-6.2-sol", "high"),
             "QA Lead (coordination only)": ("gpt-6.1-terra", "medium"),

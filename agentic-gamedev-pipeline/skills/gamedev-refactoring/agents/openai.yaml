@@ -1,0 +1,6 @@
+interface:
+  display_name: "GameDev Refactoring"
+  short_description: "Plan structural changes and verify preserved behavior"
+  default_prompt: "Use $gamedev-refactoring to agree a focused refactoring plan and verify the approved changes against the original behavior."
+policy:
+  allow_implicit_invocation: false

@@ -1,9 +1,15 @@
 ---
 name: gamedev-requirements
-description: Explicit-invocation only. Use for `$gamedev-requirements` or an authorized Requirements stage to collect, review and confirm a project-grounded PRD.
+description: Explicit-invocation only. Use for `$gamedev-requirements` or an authorized Requirements assignment for a feature PRD or a refactoring plan.
 ---
 
 # GameDev Requirements
+
+## Refactoring assignment
+
+Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Ground the draft in the actual project and applicable rules. Retain the user's wording for material limits. Return the draft, its basis and only outstanding decisions to the stage owner. Incorporate actual replies. Do not approve the plan or start execution.
+
+## Feature requirements
 
 Collect and verify one product requirements document (PRD) for the assigned game, feature, fix or other change. In an authorized Requirements session, receiving relevant materials automatically starts [synthesis](references/collection-and-interview.md#synthesize-supplied-materials). No mode selection or vote on extracted passages. An attachment outside the stage does not start it.
 

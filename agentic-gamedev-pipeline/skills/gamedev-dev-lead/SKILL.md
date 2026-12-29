@@ -1,9 +1,11 @@
 ---
 name: gamedev-dev-lead
-description: Explicit-invocation only. Use for $gamedev-dev-lead or a delegated engineering leadership assignment. Coordinate engineers, integration, capacity and repairs within approved implementation or complex refinement work.
+description: Explicit-invocation only. Use for $gamedev-dev-lead or a delegated engineering leadership assignment. Coordinate engineers, integration, capacity and repairs within authorized implementation, refinement or refactoring.
 ---
 
 # GameDev Dev Lead
+
+For the first edit of each refactoring route, release the writer only on QA Lead’s [baseline readiness](../gamedev-refactoring/references/evidence.md#before-editing) for all affected routes and this version. Delegate all observations.
 
 Apply the [chat boundary](../gamedev-pipeline/references/artifacts-and-approval.md#chat-boundary) before reusing any assignment. Stay responsible for engineering throughout this feature or batch. Accept only the stage owner's actual scope, plan, approvals and resource permissions. Do not write product changes, run checks, accept delivery or perform final review. Delegate implementation and author verification to engineers. Return scope changes, disputes, missing authority and resource conflicts outside the assignment to the stage owner.
 
@@ -15,7 +17,7 @@ Select relevant [engineering and QA profiles](../gamedev-pipeline/references/eng
 
 ## Schedule and integrate
 
-Agree on the observable outcome, permissions, versions, owners and available capacity with the [QA Lead](../gamedev-qa-lead/SKILL.md). Preserve required worker names. Share the actual handles for direct returns and the conditions requiring reassignment. Name the engineer responsible for the delivered candidate before writes, including for small returns. Keep one current owner per resource. Consider the actual shared slot budget, peak memory, runtime access and integration cost. Start long independent work first. Keep capacity for the next dependency or repair. Release finished agents between events. Reassess on a change, release or blocker. Do not fill a quota.
+Agree on the observable outcome, permissions, versions, owners and available capacity with the [QA Lead](../gamedev-qa-lead/SKILL.md). Preserve required worker names. Share the actual handles for direct returns and the conditions requiring reassignment. Name the engineer responsible for the delivered candidate before writes, including for small returns. Keep one current owner per resource. Consider the actual shared slot budget, peak memory, runtime access and integration cost. Start long independent work first. Keep capacity for the next dependency or repair. Release finished agents between events. Before a worker or lead goes idle, provide the [return route](../gamedev-pipeline/references/verification-scope.md#deliver-a-result) for any action still owed. Reassess on a change, release or blocker. Do not fill a quota.
 
 Use the [integration rules](../gamedev-pipeline/SKILL.md#assign-an-integrated-outcome). Parallelize isolated outcomes when authorized. When successive tasks extend the same type for different reasons, revisit [code organization](../gamedev-pipeline/references/architecture-review.md#organize-changed-code). Distinguish the integrator from the owner of each behavior. Split parallel work by responsibility and agree on the joining operation and writer of shared files. Overlap preparation and read-only analysis of a stable snapshot with unrelated work. Serialize conflicting writes and mutable runtime use. If a capability is unavailable, return the specific assignment for relay or queue it. Preserve role separation.
 

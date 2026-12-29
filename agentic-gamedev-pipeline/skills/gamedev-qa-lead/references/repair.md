@@ -1,6 +1,6 @@
 # Direct repair procedure
 
-Use this for QA findings in authorized implementation or refinement work. The QA Lead manages the exchange. The stage owner grants scope and permissions. The [Dev Lead](../../gamedev-dev-lead/SKILL.md) assigns engineers, resources and integration order within them. For small refinements without a Dev Lead, the stage owner coordinates engineering through an assigned engineer. Reviewer findings from the separate final architecture review stay with the stage owner.
+Use this for QA findings in authorized implementation, refinement or refactoring. Only in a local refactoring without leads, the stage owner fills both coordination roles below, sends repairs and assigns independent retests. Keep execution and diagnosis with the appropriate workers. The QA Lead manages the exchange. The stage owner grants scope and permissions. The [Dev Lead](../../gamedev-dev-lead/SKILL.md) assigns engineers, resources and integration order within them. For small refinements without a Dev Lead, the stage owner coordinates engineering through an assigned engineer. Reviewer findings from the separate final architecture review stay with the stage owner.
 
 ## Select one sender
 

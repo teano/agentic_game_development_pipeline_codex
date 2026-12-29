@@ -4,8 +4,9 @@ from pathlib import Path
 import tempfile
 import shutil
 import unittest
+from unittest.mock import patch
 
-from link_skills import SOURCE, sync
+from link_skills import SOURCE, link, sync
 
 
 class LinkTests(unittest.TestCase):
@@ -27,6 +28,21 @@ class LinkTests(unittest.TestCase):
             self.assertTrue((self.dest / name / "SKILL.md").samefile(self.source / name / "SKILL.md"))
         for lead in ("gamedev-dev-lead", "gamedev-qa-lead"):
             self.assertTrue((self.dest / "gamedev-refinement" / ".." / lead / "SKILL.md").is_file())
+
+    def test_upgrade_adds_only_refactoring_to_existing_links(self):
+        new = self.source / "gamedev-refactoring"
+        parked = self.source.parent / "incoming"
+        new.rename(parked)
+        previous = sync(self.source, self.dest, apply=True)
+        self.assertEqual(set(previous.values()), {"linked"})
+        parked.rename(new)
+        self.assertEqual(sync(self.source, self.dest), {**previous, new.name: "missing"})
+        with patch("link_skills.link", wraps=link) as create:
+            upgraded = sync(self.source, self.dest, apply=True)
+            create.assert_called_once_with(new.resolve(), (self.dest.resolve() / new.name))
+        self.assertEqual(upgraded, {**previous, new.name: "linked"})
+        for name in upgraded:
+            self.assertTrue((self.dest / name).samefile(self.source / name))
 
     def test_conflict_blocks_changes_and_preserves_neighbors(self):
         self.dest.mkdir()
