@@ -6,7 +6,7 @@ Requirements gathers the reason for change, desired depth and priorities, target
 
 Trace each consequential rule to its source and scope. Respect binding host constraints and the actual instruction hierarchy. Within that hierarchy use the user's explicit task decisions first, applicable project rules for the affected paths and operations next, then pipeline defaults. A standing personal preference guides choices the project leaves open and takes precedence over a pipeline default at the same authority. It does not waive binding project constraints. Prefer specific applicable rules at equal authority. Examples, older sessions and observed behavior supply evidence only. Preserve required approvals. When rules diverge, name the affected decision, source, practical effect and resolution. If priority or authority to make an exception is unclear, stop that part and ask. Never silently choose the easier rule.
 
-For a broad request use the [risk-based survey](../../gamedev-review/references/survey.md#choose-reviewers). For local work trace the affected route from owner to consumers. Verify the proposed gain against the cost of changing a real example.
+For a broad request use the [risk-based survey](../../gamedev-review/references/survey.md#choose-reviewers) and [independent coverage check](../../gamedev-review/references/survey.md#challenge-a-gap) before presenting the plan. For local work trace the affected route from owner to consumers. Verify the proposed gain against the cost of changing a real example.
 
 ## Decision plan
 
@@ -17,6 +17,8 @@ Lead with the goal, governing rules, baseline revision plus relevant local state
 | System or module | Current problem and evidence | Proposed boundary and expected improvement | How to prove preservation |
 |---|---|---|---|
 | Area and affected consumers | Concrete example or path | What becomes simpler and how to tell | Risky action, observable outcome and comparison |
+
+For significant exclusions keep a compact decision in the same handoff with the affected owner, why deferred or retained, supporting location and the fact that would reopen it. Distinguish confirmed behavior from unknowns. Keep declined work out of the execution queue. No separate inventory of every file.
 
 Finish with exclusions, dependencies, unavailable checks, any separate decision and, for an execution request, a clear approval question. Aim for one screen. Use everyday language and concrete consequences. Link long paths and technical detail. Group large work into named waves with stable item names or IDs. Show one recommended order, the first complete result, what stays with each owner and what must hold before spreading it. Retain exceptions when shortening the plan. Link supporting detail. Never bury a tradeoff or assume later waves are approved. Keep run logs, task breakdowns and hashes out of the table.
 

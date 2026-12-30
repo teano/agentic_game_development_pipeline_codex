@@ -2,6 +2,8 @@
 
 ## Fit the current project
 
+Check who owns state, how consumers use it, and what happens on cancellation, failure, re-entry and cleanup. For a major proposed split trace the shared state and one case that should behave differently. Use [targeted challenge](../../gamedev-review/references/survey.md#challenge-a-gap) during refactoring planning. Keep final review independent.
+
 Apply this check to the relevant part of any assigned game, feature, fix or refinement, including changes inside an existing module. Scale the evidence to the change. A verified call site and local rule can settle a small fix.
 
 1. Read the applicable instruction chain, nested path rules and relevant project decisions. Inspect the active configuration or scene and a working example with the same responsibility. Check actual code structure, terminology, data ownership, visual language, components and content workflow as relevant.

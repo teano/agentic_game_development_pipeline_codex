@@ -40,6 +40,21 @@ MARKDOWN_LINK = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
 
 class SkillPackageTests(unittest.TestCase):
+    def test_scoped_navigation_and_review(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        guide = (refs / "project-mcp.md").resolve()
+        survey = (SKILLS / "gamedev-review/references/survey.md").resolve()
+        plan = SKILLS / "gamedev-refactoring/references/plan.md"
+        self.assertIn((survey, "challenge-a-gap"), self.local_routes(plan))
+        for src in (survey, refs / "artifacts-and-approval.md"):
+            self.assertIn((guide, "reuse-a-map-result"), self.local_routes(src))
+        text = guide.read_text(encoding="utf-8")
+        for contract in ("map_format=1", "map_batch", "truncated", "ticket", "generation",
+                         "boundary_links", "original query", "reviewer", "dev_lead", "qa_lead"):
+            self.assertIn(contract, text)
+        self.assertIn("including plan-only", survey.read_text(encoding="utf-8"))
+        self.assertIn("final architecture reviewer", survey.read_text(encoding="utf-8"))
+
     def test_discoverable_entry_points(self) -> None:
         entries = {path.parent.name: path for path in SKILLS.glob("*/SKILL.md")}
         self.assertEqual(PUBLIC_SKILLS, set(entries))
