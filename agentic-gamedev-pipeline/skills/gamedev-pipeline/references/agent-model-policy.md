@@ -57,6 +57,8 @@ Do not combine a PRD review with authorship, research, technical specification o
 
 ## Specification assignments
 
+In refactoring, summarizing verified findings into the [next handoff](../../gamedev-refactoring/references/delivery.md#next-complete-result) is stage coordination. It does not activate the feature Specification stage. Assign survey and challenge reviewers by the actual operation. For a separately assigned technical specification or architecture decision use the role below.
+
 Use the single **Technical specification and architecture** role for every new Specification owner, delegated author and independent specification reviewer. This includes technical design, writing a single section and revising an existing specification. Use the same model and reasoning effort regardless of scope or complexity. If the required setting is unavailable, report the gap without automatically substituting another model.
 
 Keep separately assigned research under the research roles. The specification procedure determines when independent review is required.

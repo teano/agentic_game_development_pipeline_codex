@@ -5,7 +5,7 @@ description: Explicit-invocation only. Review an implementation candidate indepe
 
 # GameDev Independent Review
 
-For a refactoring survey, return [scope findings](../gamedev-refactoring/references/plan.md#boundaries-and-priorities) only. For final refactoring review verify the [maintenance gain](../gamedev-refactoring/references/evidence.md#judge-the-candidate).
+For a refactoring [survey](references/survey.md#choose-reviewers) or [targeted challenge](references/survey.md#challenge-a-gap), return [scope findings](../gamedev-refactoring/references/plan.md#boundaries-and-priorities) only. Do not approve the scope or act as final reviewer for that work. For final refactoring review check the [candidate](../gamedev-refactoring/references/evidence.md#judge-the-candidate) and [maintenance gain](../gamedev-refactoring/references/evidence.md#prove-the-maintenance-gain) separately.
 
 For assigned QA work use the [independent checker procedure](../gamedev-qa/SKILL.md) for the issued target and permissions. Inspect original criteria, the actual changes and their proof. For design and code review, check [code organization](../gamedev-pipeline/references/architecture-review.md#organize-changed-code) even for local edits and use relevant [technology guidance](../gamedev-pipeline/references/tech/review.md). For automated results or material risks, [check coverage and whether the method could miss the reported failure](../gamedev-pipeline/references/verification-scope.md#check-the-evidence). Return evidenced defects without product edits. A code-only review establishes only its inspected scope. Full implementation acceptance additionally requires the assigned runtime observations and final integrated interaction.
 

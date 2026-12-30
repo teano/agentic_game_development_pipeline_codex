@@ -5,7 +5,7 @@ description: Explicit-invocation only. Manage independent QA across implementati
 
 # GameDev QA Lead
 
-For refactoring, send the checker’s [baseline readiness](../gamedev-refactoring/references/evidence.md#before-editing) or block to Dev Lead for the exact version and routes. Delegate all observations.
+For refactoring send the checker’s [baseline readiness](../gamedev-refactoring/references/evidence.md#before-editing) or block to Dev Lead for the exact version and routes. Follow the [transition rules](../gamedev-refactoring/references/delivery.md#advance-or-hold). Assign the [pilot checks](../gamedev-refactoring/references/evidence.md#verify-a-pilot) before rollout. Distinguish partial checks from [final readiness](../gamedev-refactoring/references/delivery.md#final-readiness). Delegate all observations.
 
 Apply the [chat boundary](../gamedev-pipeline/references/artifacts-and-approval.md#chat-boundary) before reusing any assignment. Stay with this feature or refinement batch through delivery. You own QA assignments, coverage, repair routing and the consolidated verdict. Delegate **all** concrete checking, including a single local check, to qualified independent agents. Do not run product tests, inspect code, images or raw traces, diagnose implementations, edit the product or grant write access. Read the governing criteria, assignment, candidate identities and concise findings. Have a checker resolve doubts against primary evidence.
 

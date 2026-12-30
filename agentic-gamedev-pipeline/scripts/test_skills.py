@@ -108,6 +108,72 @@ class SkillPackageTests(unittest.TestCase):
             with self.subTest(section=section):
                 self.assertIn((scope, section), checks)
 
+    def test_refactoring_survey_and_challenge_reach_the_decision_plan(self) -> None:
+        review = SKILLS / "gamedev-review"
+        refactor = SKILLS / "gamedev-refactoring"
+        survey = (review / "references/survey.md").resolve()
+        plan = (refactor / "references/plan.md").resolve()
+        for role, section in (("refactoring", "choose-reviewers"),
+                              ("refactoring", "challenge-a-gap"),
+                              ("requirements", "challenge-a-gap"),
+                              ("review", "choose-reviewers"),
+                              ("review", "challenge-a-gap")):
+            with self.subTest(role=role, section=section):
+                routes = self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md")
+                self.assertIn((survey, section), routes)
+        self.assertIn((plan, "decision-plan"), self.local_routes(survey))
+        self.assertIn((survey, "choose-reviewers"), self.local_routes(plan))
+        tech = SKILLS / "gamedev-pipeline/references/tech"
+        # Specialization must still go through the role's technology selector.
+        tech_links = {path for path, _ in self.local_routes(survey)
+                      if path.is_relative_to(tech.resolve())}
+        self.assertEqual({(tech / "review.md").resolve()}, tech_links)
+
+    def test_refactoring_preserves_one_handoff_across_roles(self) -> None:
+        refs = SKILLS / "gamedev-refactoring/references"
+        delivery = (refs / "delivery.md").resolve()
+        for section, roles in (
+            ("next-complete-result", ("refactoring", "dev-lead", "engineer")),
+            ("advance-or-hold", ("orchestrator", "refactoring", "dev-lead", "qa-lead")),
+            ("final-readiness", ("refactoring", "qa-lead", "qa")),
+        ):
+            for role in roles:
+                with self.subTest(role=role, section=section):
+                    routes = self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md")
+                    self.assertIn((delivery, section), routes)
+        for doc, section in (("plan", "decision-plan"), ("plan", "changes-and-resumption"),
+                             ("evidence", "before-editing"), ("evidence", "judge-the-candidate")):
+            self.assertIn(((refs / f"{doc}.md").resolve(), section),
+                          self.local_routes(delivery))
+        # Neither the local specification nor the near-term plan starts a feature stage.
+        feature_stages = {(SKILLS / f"gamedev-{role}/SKILL.md").resolve()
+                          for role in ("specification", "development-plan", "pipeline")}
+        for source in (delivery, refs / "plan.md"):
+            self.assertTrue(feature_stages.isdisjoint(p for p, _ in self.local_routes(source)))
+
+    def test_refactoring_pilot_and_local_repair_routes(self) -> None:
+        refs = SKILLS / "gamedev-refactoring/references"
+        delivery = refs / "delivery.md"
+        evidence = (refs / "evidence.md").resolve()
+        for source in (delivery, SKILLS / "gamedev-qa-lead/SKILL.md",
+                       SKILLS / "gamedev-qa/SKILL.md"):
+            with self.subTest(path=source):
+                self.assertIn((evidence, "verify-a-pilot"), self.local_routes(source))
+        repair = (SKILLS / "gamedev-qa-lead/references/repair.md").resolve()
+        for source in (delivery, SKILLS / "gamedev-dev-lead/SKILL.md"):
+            with self.subTest(path=source):
+                self.assertIn((repair, "select-one-sender"), self.local_routes(source))
+
+    def test_refactoring_shares_the_maintenance_check_with_author_and_reviewer(self) -> None:
+        evidence = (SKILLS / "gamedev-refactoring/references/evidence.md").resolve()
+        for role in ("engineer", "review"):
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((evidence, "prove-the-maintenance-gain"), self.local_routes(owner))
+        survey = (SKILLS / "gamedev-review/references/survey.md").resolve()
+        for section in ("large-types", "composite-resources"):
+            self.assertIn((survey, section), self.local_routes(evidence))
+
     def test_dependent_returns_and_reuse_have_shared_rules(self) -> None:
         refs = SKILLS / "gamedev-pipeline/references"
         scope = (refs / "verification-scope.md").resolve()

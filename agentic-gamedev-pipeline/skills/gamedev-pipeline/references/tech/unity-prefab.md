@@ -1,1 +1,4 @@
 Split for independent editing, reuse or lifetime. Otherwise keep cohesive parts together. A nested prefab alone defers neither creation nor loading. Trace heavy dependencies through assets and settings. For required deferral, check the actual load path and release owner.
+
+
+For a shared extraction compare every intended variant by source GUID and subobject, multiplicity, transforms, overrides, sibling order and external bindings. Count actual children, including RectTransform. Check missing or added objects and components. Preserve serialized references, physics and instance-specific values. Include reload, bindings, applicable physics, runtime behavior and matched views for visible results in the independent pilot checks before rollout. A text round trip alone cannot establish those results.

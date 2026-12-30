@@ -5,7 +5,7 @@ description: Explicit-invocation only. Use for $gamedev-dev-lead or a delegated 
 
 # GameDev Dev Lead
 
-For the first edit of each refactoring route, release the writer only on QA Lead’s [baseline readiness](../gamedev-refactoring/references/evidence.md#before-editing) for all affected routes and this version. Delegate all observations.
+For refactoring use the [agreed handoff](../gamedev-refactoring/references/delivery.md#next-complete-result) and [transition rules](../gamedev-refactoring/references/delivery.md#advance-or-hold). Authorize the first edit per route in the approved order only after QA Lead’s [baseline readiness](../gamedev-refactoring/references/evidence.md#before-editing) for every affected consumer. Reapply this gate to new routes and invalidated baselines. Keep an eligible [local repair](../gamedev-qa-lead/references/repair.md#select-one-sender) with QA Lead within existing authority. Delegate all observations.
 
 Apply the [chat boundary](../gamedev-pipeline/references/artifacts-and-approval.md#chat-boundary) before reusing any assignment. Stay responsible for engineering throughout this feature or batch. Accept only the stage owner's actual scope, plan, approvals and resource permissions. Do not write product changes, run checks, accept delivery or perform final review. Delegate implementation and author verification to engineers. Return scope changes, disputes, missing authority and resource conflicts outside the assignment to the stage owner.
 

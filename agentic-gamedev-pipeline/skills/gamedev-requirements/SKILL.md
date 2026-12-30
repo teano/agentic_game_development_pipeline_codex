@@ -7,7 +7,7 @@ description: Explicit-invocation only. Use for `$gamedev-requirements` or an aut
 
 ## Refactoring assignment
 
-Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Ground the draft in the actual project and applicable rules. Retain the user's wording for material limits. Return the draft, its basis and only outstanding decisions to the stage owner. Incorporate actual replies. Do not approve the plan or start execution.
+Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Ground the draft in the actual project and applicable rules. Retain the user's wording for material limits. Incorporate the survey and [resolve material gaps](../gamedev-review/references/survey.md#challenge-a-gap) with the stage owner before presenting one order. Return the draft, its basis and only outstanding decisions to the stage owner. Incorporate actual replies. Do not approve the plan or start execution.
 
 ## Feature requirements
 
