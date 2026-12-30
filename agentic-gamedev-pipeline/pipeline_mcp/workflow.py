@@ -1,6 +1,7 @@
 """Versioned work ledger. Never replaces review, user approval or the agent transport."""
 
 import json
+import os
 import re
 from collections import Counter
 
@@ -43,14 +44,26 @@ def listed(items):
 
 def hashes(ws, paths):
     result = {}
+    identities = set()
     for value in listed(paths):
-        path = normalize(value)
-        require(path not in result, "Duplicate file")
+        # Canonicalize aliases, including case and short names on Windows.
+        source = ws.path(normalize(value), evidence=True).resolve(strict=True)
+        path = source.relative_to(ws.root).as_posix()
+        require(os.path.normcase(path) not in identities, "Duplicate file")
+        identities.add(os.path.normcase(path))
         result[path] = ws.hash_file(path)
     return result
 
 
-def build_plan(ws, approval, steps, plan=""):
+def build_plan(ws, approval, steps, plan="", plan_sha=""):
+    pinned = hashes(ws, [plan]) if plan else {}
+    require(
+        (not plan and not plan_sha)
+        or plan
+        and isinstance(plan_sha, str)
+        and list(pinned.values()) == [plan_sha.lower()],
+        "Pass the approved plan hash. The current file must match it",
+    )
     tasks = {}
     for entry in listed(steps):
         require(
@@ -83,7 +96,7 @@ def build_plan(ws, approval, steps, plan=""):
         )
     return dict(
         approval=short(approval),
-        plan=hashes(ws, [plan]) if plan else {},
+        plan=pinned,
         order=list(tasks),
         tasks=tasks,
         seq=0,
@@ -103,8 +116,22 @@ def valid(ws, files):
         return False
 
 
-def prerequisites(state, t):
-    return [k for k in t["after"] if state["tasks"][k]["phase"] != "ACCEPTED"]
+def prerequisites(state, t, ws=None, checked=None):
+    """Check predecessor evidence at handoff, before the next writer can change shared files."""
+    blocked = []
+    cache = {} if checked is None else checked
+    for k in t["after"]:
+        earlier = state["tasks"][k]
+        if earlier["phase"] != "ACCEPTED":
+            blocked.append(k)
+        elif ws and t["phase"] == "READY":
+            if k not in cache:
+                cache[k] = valid(ws, earlier["files"]) and set(summary(ws, earlier).values()) == {
+                    "PASS"
+                }
+            if not cache[k]:
+                blocked.append(k)
+    return blocked
 
 
 def item(state, name):
@@ -113,6 +140,7 @@ def item(state, name):
     blocked = prerequisites(state, t)
     return dict(
         task=name,
+        trial=t.get("trial", ""),
         **{k: t[k] for k in ("rev", "phase", "generation", "candidate", "note", "attempt")},
         recipient=ROUTES[t["phase"]],
         next="wait for dependencies" if blocked else ACTIONS[t["phase"]],
@@ -125,6 +153,7 @@ def active(ws, run, task="", limit=5, offset=0):
     with ws.connect() as db:
         state = load(db, run)
         ok = valid(ws, state["plan"])
+        checked = {}
         names = (
             [task]
             if task
@@ -132,7 +161,7 @@ def active(ws, run, task="", limit=5, offset=0):
                 name
                 for name in state["order"]
                 if state["tasks"][name]["phase"] != "ACCEPTED"
-                and not prerequisites(state, state["tasks"][name])
+                and not prerequisites(state, state["tasks"][name], ws, checked)
             ]
         )
         rows = []
@@ -140,6 +169,9 @@ def active(ws, run, task="", limit=5, offset=0):
             row = item(state, name)
             t = state["tasks"][name]
             row["goal"] = t["goal"]
+            row["blocked_by"] = prerequisites(state, t, ws, checked)
+            if row["blocked_by"]:
+                row["next"] = "reconcile prerequisites"
             if task:
                 row["recovery"] = t.get("recovery", "")
                 row.update(
@@ -159,6 +191,7 @@ def active(ws, run, task="", limit=5, offset=0):
             seq=state["seq"],
             approval=state["approval"],
             plan_current=ok,
+            stale_prerequisites=[k for k, valid_result in checked.items() if not valid_result],
             total=len(names),
             items=rows,
         )
@@ -198,27 +231,41 @@ def validate_proof(ws, t, observed, reports):
         require(r.get("status") in ("PASS", "FAIL", "BLOCKED", "NOT_RUN"), "Invalid status")
         files = hashes(ws, r["files"]) if r.get("files") else {}
         require(files or r["status"] in ("BLOCKED", "NOT_RUN"), "Missing evidence")
-        require(not files.keys() & t["files"].keys(), "Candidate is not evidence")
+        require(
+            not set(map(os.path.normcase, files)) & set(map(os.path.normcase, t["files"])),
+            "Candidate is not evidence",
+        )
         require(all(ws.path(p, evidence=True).stat().st_size > 0 for p in files), "Empty evidence")
-        if r.get("automated") or (
-            any(p.lower().endswith(".json") for p in files) and r["status"] in ("PASS", "FAIL")
+        if r["status"] in ("PASS", "FAIL") and (
+            r.get("automated") or any(p.lower().endswith(".json") for p in files)
         ):
-            validate_receipt(ws, files, observed, key, r["status"])
+            validate_receipt(ws, files, observed, key, r["status"], t["trial"])
         proof[key] = dict(status=r["status"], observation=short(r.get("observation")), files=files)
     return proof
 
 
-def validate_receipt(ws, files, observed, key, status):
+def unique_fields(pairs):
+    result = {}
+    for name, value in pairs:
+        require(name not in result, "Duplicate field in test receipt")
+        result[name] = value
+    return result
+
+
+def validate_receipt(ws, files, observed, key, status, trial):
+    matches = 0
     for path in files:
         p = ws.path(path, evidence=True)
-        if p.suffix.lower() != ".json" or p.stat().st_size > 1048576:
+        if p.suffix.lower() != ".json":
             continue
-        obj = json.loads(p.read_text(encoding="utf-8-sig"))
+        require(p.stat().st_size <= 1048576, "Machine receipt too large")
+        obj = json.loads(p.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
         if not isinstance(obj, dict) or obj.get("id") != key:
             continue
         n, errors = obj.get("total"), obj.get("failed")
         require(
             obj.get("candidate") == observed
+            and obj.get("trial") == trial
             and obj.get("completed") is True
             and type(n) is int
             and n > 0
@@ -227,9 +274,9 @@ def validate_receipt(ws, files, observed, key, status):
             and status == ("FAIL" if errors else "PASS"),
             "Incomplete or inconsistent test receipt",
         )
-        require(valid(ws, files), "Evidence changed during inspection")
-        return
-    raise ValueError("Missing machine receipt")
+        matches += 1
+    require(matches == 1, "Expected exactly one matching machine receipt")
+    require(valid(ws, files), "Evidence changed during inspection")
 
 
 def apply(ws, db, run, state, name, role, action, rev, generation, note, files, observed, reports):
@@ -237,13 +284,28 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
     t = state["tasks"][name]
     require((t["rev"], t["generation"]) == (rev, generation), "Stale revision or generation")
     require(
-        valid(ws, state["plan"]) and not prerequisites(state, t), "Plan changed or task blocked"
+        valid(ws, state["plan"]) and not prerequisites(state, t, ws), "Plan changed or task blocked"
     )
     phase = t["phase"]
     require(
-        role in {"owner", "qa", "dev"} and phase != "ACCEPTED", "Invalid role or completed task"
+        role in {"owner", "qa", "dev"} and (phase != "ACCEPTED" or action == "return"),
+        "Invalid role or completed task",
     )
-    if action == "recover":
+    if action == "return" and phase in ("QA", "HOLD", "ACCEPTED"):
+        require(
+            role == "owner" and t["candidate"] == observed, "Owner and exact candidate required"
+        )
+        if phase == "ACCEPTED":
+            require(
+                all(
+                    name not in other["after"] or other["phase"] == "READY"
+                    for other in state["tasks"].values()
+                ),
+                "Dependent work has started. Reconcile in a new authorized run",
+            )
+            t["generation"] += 1
+        t.update(phase="REPAIR", note=short(note))
+    elif action == "recover":
         require(role == "owner", "Only owner may replace a stopped participant")
         t["generation"] += 1
         t["recovery"] = short(note)
@@ -266,7 +328,7 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
                 proof={},
                 attempt=t["attempt"] + 1,
             )
-        elif action == "retest" and phase == "REPAIR":
+        elif action == "retest" and phase in ("REPAIR", "WRITING"):
             require(
                 t["candidate"] and valid(ws, t["files"]), "Changed candidate must be resubmitted"
             )
@@ -289,11 +351,10 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
                 "Invalid candidate or stale proof",
             )
             t.update(phase="ACCEPTED", note=short(note))
-        elif action == "return" and phase == "HOLD":
-            require(t["candidate"] == observed, "Return must identify candidate")
-            t.update(phase="REPAIR", note=short(note))
         else:
             raise ValueError("Unsupported transition")
+    if action in ("submit", "retest"):
+        t["trial"] = fingerprint([run, name, t["candidate"], t["attempt"]])
     t["rev"] += 1
     state["seq"] += 1
     event = item(state, name)
@@ -302,6 +363,8 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
         event["recovery"] = t["recovery"]
     if action == "review":
         event["checks"] = t["proof"]
+    if action == "submit":
+        event["inputs"] = t["files"]
     db.execute(
         "INSERT INTO events VALUES(?,?,?,?,?)",
         (run, state["seq"], name, encode(event), int(not event["recipient"])),
@@ -325,6 +388,7 @@ def change(
     steps=None,
     plan="",
     event=0,
+    plan_sha="",
 ):
     body = {k: v for k, v in locals().items() if k != "ws"}
     token(run)
@@ -349,15 +413,15 @@ def change(
                 and not db.execute("SELECT 1 FROM runs WHERE id=?", (run,)).fetchone(),
                 "Owner must choose a fresh run ID",
             )
-            state = build_plan(ws, note, steps, plan)
+            state = build_plan(ws, note, steps, plan, plan_sha)
             result = {"tasks": len(state["order"])}
         else:
             state = load(db, run)
             if action == "ack":
                 row = db.execute(
-                    "SELECT body FROM events WHERE run=? AND seq=?", (run, event)
+                    "SELECT body,acked FROM events WHERE run=? AND seq=?", (run, event)
                 ).fetchone()
-                require(row, "Unknown delivery")
+                require(row and not row["acked"], "Unknown or already acknowledged delivery")
                 message = json.loads(row[0])
                 t = item(state, task)
                 require(
@@ -411,6 +475,7 @@ def events(ws, run, role="", after=0, limit=10, detail=False):
                 continue
             if not detail:
                 entry.pop("checks", None)
+                entry.pop("inputs", None)
             out.append(entry)
             if len(out) == limit:
                 break
@@ -429,6 +494,9 @@ def evidence(ws, run, task, detail=False, offset=0, limit=20):
             candidate=t["candidate"],
             current=valid(ws, t["files"]),
             checks=summary(ws, t, detail, offset, limit),
+            inputs=dict(sorted(t["files"].items())[offset : offset + limit]) if detail else {},
+            input_count=len(t["files"]),
+            next_input=offset + limit if detail and offset + limit < len(t["files"]) else None,
             total=len(t["checks"]),
             next=offset + limit if offset + limit < len(t["checks"]) else None,
         )

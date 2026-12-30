@@ -135,7 +135,7 @@ def project_map(
             )
         elif view == "symbols":
             result = query(
-                """SELECT path,owner,name,kind,line,last,signature FROM symbols
+                """SELECT path,owner,name,kind,line,last,start,stop,signature FROM symbols
                 WHERE (?='' OR path=?) AND instr(lower(owner||' '||name||' '||path),lower(?))
                 ORDER BY name=? COLLATE NOCASE DESC,kind='type' DESC,path,line,name""",
                 path,
@@ -146,9 +146,15 @@ def project_map(
         elif view == "gaps":
             header["issues"] = gaps["issues"][:5]
             header["excluded"] = gaps["excluded"][:5]
-            result = query("""SELECT path,warning FROM files WHERE warning!=''
-                UNION ALL SELECT src,kind||' '||detail||' @'||min(line) FROM edges
-                WHERE dst='' GROUP BY src,kind,detail ORDER BY 1,2""")
+            result = query(
+                """SELECT path,warning FROM files WHERE warning!=''
+                UNION ALL SELECT src,kind||' '||detail||' @'||min(line) FROM edges WHERE dst=''
+                GROUP BY src,kind,detail
+                UNION ALL SELECT value,'excluded' FROM json_each(?)
+                UNION ALL SELECT '',value FROM json_each(?) ORDER BY 1,2""",
+                json.dumps(gaps["excluded"]),
+                json.dumps(gaps["issues"]),
+            )
         else:
             require(path, "Pass an indexed project-relative path")
             if view == "objects":
@@ -226,28 +232,37 @@ def trace(ws, terms, limit=24, offset=0):
                 issues.append(row["path"])
                 continue
             require(digest(raw) == row["sha"], "STALE_INDEX. Refresh before continuing")
-            lines = raw.decode("utf-8-sig").splitlines()
-            for n, line in enumerate(lines, 1):
-                matched = [s for s in terms if s in line]
-                if not matched:
-                    continue
-                sym = db.execute(
-                    """SELECT owner,name FROM symbols WHERE path=? AND line<=? AND last>=?
-                            ORDER BY stop-start LIMIT 1""",
-                    (row["path"], n, n),
-                ).fetchone()
-                hits.append(
-                    dict(
-                        path=row["path"],
-                        line=n,
-                        terms=matched,
-                        inside=".".join(filter(None, sym)) if sym else "",
-                    )
-                )
-                if len(hits) > offset + limit:
-                    return dict(
-                        version=version, skipped=issues[:5], **page(hits[offset:], offset, limit)
-                    )
+            start = 0
+            for n, line in enumerate(raw.splitlines(keepends=True), 1):
+                matches = {}
+                for term in terms:
+                    token = term.encode()
+                    idx = line.find(token)
+                    while idx != -1:
+                        pos = start + idx
+                        sym = db.execute(
+                            """SELECT owner,name,kind FROM symbols WHERE path=? AND start<=? AND stop>=?
+                                       ORDER BY stop-start LIMIT 1""",
+                            (row["path"], pos, pos + len(token)),
+                        ).fetchone()
+                        inside = ""
+                        if sym:
+                            inside = (
+                                sym["owner"]
+                                if sym["kind"] == "type"
+                                else ".".join(filter(None, (sym["owner"], sym["name"])))
+                            )
+                        matches.setdefault(inside, set()).add(term)
+                        idx = line.find(token, idx + len(token))
+                for owner, matched in matches.items():
+                    hits.append(dict(path=row["path"], line=n, terms=sorted(matched), inside=owner))
+                    if len(hits) > offset + limit:
+                        return dict(
+                            version=version,
+                            skipped=issues[:5],
+                            **page(hits[offset:], offset, limit),
+                        )
+                start += len(line)
     return dict(version=version, skipped=issues[:5], **page(hits[offset:], offset, limit))
 
 
@@ -265,12 +280,16 @@ def source(ws, path, first=1, count=60, symbol="", sha=""):
                 "SELECT * FROM symbols WHERE path=? AND name=?", (path, symbol)
             ).fetchall()
             require(len(results) == 1, "Missing or ambiguous name. Select lines from symbols")
-            first = results[0]["line"]
-            count = min(count, results[0]["last"] - first + 1)
-        lines = raw.splitlines(keepends=True)
-        require(first <= len(lines), "No such line")
-        start = sum(map(len, lines[: first - 1]))
-        data = b"".join(lines[first - 1 : first - 1 + count])
+            declaration = results[0]
+            first = declaration["line"]
+            start, end = declaration["start"], declaration["stop"]
+            data = b"".join(raw[start:end].splitlines(keepends=True)[:count])
+        else:
+            lines = raw.splitlines(keepends=True)
+            require(first <= len(lines), "No such line")
+            start = sum(map(len, lines[: first - 1]))
+            data = b"".join(lines[first - 1 : first - 1 + count])
+            end = len(raw)
         require(len(data) <= 48000, "Reduce source range")
         return dict(
             path=path,
@@ -278,6 +297,9 @@ def source(ws, path, first=1, count=60, symbol="", sha=""):
             first=first,
             start=start,
             stop=start + len(data),
+            declaration_kind=declaration["kind"] if symbol else None,
+            truncated=start + len(data) < end,
+            range_end=end,
             text=data.decode("utf8"),
         )
 
@@ -318,7 +340,32 @@ def patch(ws, path, sha, start, stop, replace):
                 os.fsync(stream.fileno())
             os.chmod(tmp, stat.S_IMODE(mode))
             require(digest(ws.read(path)) == sha, "Changed source")
-            os.replace(tmp, p)
+            if os.name == "nt":
+                # Preserve destination streams and ACLs. Never fall back to a lossy rename.
+                from ctypes import (
+                    WinDLL,
+                    WinError,
+                    c_int,
+                    c_uint,
+                    c_void_p,
+                    c_wchar_p,
+                    get_last_error,
+                )
+
+                replace_file = WinDLL("kernel32", use_last_error=True).ReplaceFileW
+                replace_file.argtypes = (
+                    c_wchar_p,
+                    c_wchar_p,
+                    c_wchar_p,
+                    c_uint,
+                    c_void_p,
+                    c_void_p,
+                )
+                replace_file.restype = c_int
+                if not replace_file(str(p), tmp, None, 0, None, None):
+                    raise WinError(get_last_error())
+            else:
+                os.replace(tmp, p)
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)

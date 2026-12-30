@@ -76,11 +76,12 @@ def operations(ws):
         steps: list[dict] | None = None,
         plan: str = "",
         event: int = 0,
+        plan_sha: str = "",
     ) -> dict:
         """Record an authorized decision with stable request_id. owner: open/recover/accept/return,
         dev: begin/submit/retest, qa: review. Receiver: ack. Never grants authority.
-        Open steps [{id,goal,after,areas,checks}]. Review reports [{id,status,observation,files,automated}].
-        Submit files bind the candidate. Review and accept require observed=candidate."""
+        File-backed open requires approved plan_sha. Open steps [{id,goal,after,areas,checks}]. Review reports [{id,status,observation,files,automated}].
+        Submit files bind the candidate. Review, return and accept require observed=candidate. Machine receipts must include the current trial."""
         return workflow.change(
             ws,
             run,
@@ -97,6 +98,7 @@ def operations(ws):
             steps,
             plan,
             event,
+            plan_sha,
         )
 
     def handoffs(
@@ -118,6 +120,30 @@ def operations(ws):
         state = workflow.active(ws, run, task)
         row = state["items"][0]
         paths = row["areas"] or row["files"]
+
+        def verify_snapshot():
+            if not row["candidate"]:
+                return True
+            from pathlib import PurePosixPath
+
+            from .languages import SUPPORTED
+
+            with ws.connect() as db:
+                t = workflow.load(db, run)["tasks"][task]
+                for path, sha in t["files"].items():
+                    if PurePosixPath(path).suffix.lower() in SUPPORTED:
+                        indexed = db.execute(
+                            "SELECT sha FROM files WHERE path=?", (path,)
+                        ).fetchone()
+                        if not indexed or indexed["sha"] != sha:
+                            return False
+                return True
+
+        if row["phase"] in {"QA", "HOLD", "ACCEPTED"}:
+            require(row["current"], "Candidate drift. Reconcile before using task context")
+            if not verify_snapshot():
+                refresh(ws, True)
+                require(verify_snapshot(), "Candidate missing from map. Check index scope")
         defaults = {
             "engineer": "symbols",
             "qa": "links",
@@ -140,6 +166,8 @@ def operations(ws):
                 maps.append(dict(path=p, unavailable=str(exc)[:150]))
         snapshots = {x["version"] for x in maps if "version" in x}
         require(len(snapshots) <= 1, "Map changed while assembling task context")
+        if row["phase"] in {"QA", "HOLD", "ACCEPTED"}:
+            require(verify_snapshot(), "STALE_INDEX. Retry task context")
         latest = workflow.active(ws, run, task)
         require(
             latest["items"] == state["items"] and latest["plan_current"] == state["plan_current"],

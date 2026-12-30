@@ -17,6 +17,18 @@ class LinkTests(unittest.TestCase):
         self.source = Path(tmp.name) / "пакет в копии"
         shutil.copytree(SOURCE, self.source)
 
+    def test_installed_mcp_locations(self):
+        target=self.source.parent
+        for rel in ("pipeline_mcp/README.md","scripts/gamedev_mcp.py"):
+            (target/rel).parent.mkdir(exist_ok=True)
+            shutil.copyfile(SOURCE.parent/rel,target/rel)
+        sync(self.source,self.dest,apply=True)
+        guide=self.dest/"gamedev-pipeline"/"references"/"project-mcp.md"
+        package=guide.resolve().parents[3]
+        for rel in ("pipeline_mcp/README.md","scripts/gamedev_mcp.py"):
+            self.assertIn(rel,guide.read_text(encoding="utf-8"))
+            self.assertTrue((package/rel).samefile(target/rel))
+
     def test_check_install_and_repeat(self):
         first = sync(self.source, self.dest)
         self.assertFalse(self.dest.exists())

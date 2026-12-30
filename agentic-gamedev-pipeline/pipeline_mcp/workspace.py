@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import stat
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
@@ -41,6 +42,17 @@ def linked(path):
     return path.is_symlink() or getattr(path, "is_junction", lambda: False)()
 
 
+def hidden_or_link(info):
+    blocked = stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_REPARSE_POINT
+    return bool(getattr(info, "st_file_attributes", 0) & blocked)
+
+
+def directory_identity(root):
+    info = root.stat(follow_symlinks=False)
+    require(stat.S_ISDIR(info.st_mode) and not linked(root), "Checkout was replaced")
+    return (info.st_dev, info.st_ino, getattr(info, "st_birthtime_ns", None))
+
+
 def normalize(value):
     require(isinstance(value, str) and 0 < len(value) <= 1024, "Expected relative project path")
     path = value.replace("\\", "/")
@@ -68,7 +80,17 @@ class Workspace:
             self.root.is_dir() and self.root.parent != self.root and self.root != Path.home(),
             "Select a project, not a drive or home",
         )
-        self.includes = sorted(set(normalize(x) for x in includes))
+        self.identity = directory_identity(self.root)
+        self.includes = []
+        for raw in includes:
+            p = self.root
+            for part in normalize(raw).split("/"):
+                p = p / part
+                require(not linked(p) and not hidden_or_link(p.lstat()), "Excluded scope")
+            resolved = p.resolve(strict=True)
+            require(resolved.is_relative_to(self.root), "Invalid scope")
+            self.includes.append(resolved.relative_to(self.root).as_posix())
+        self.includes = sorted(set(self.includes))
         self.edits = edits
         if not cache:
             cache = (
@@ -81,7 +103,7 @@ class Workspace:
             )
         cache = Path(cache).resolve()
         require(not cache.is_relative_to(self.root), "Use private storage outside the checkout")
-        self.key = fingerprint([os.path.normcase(str(self.root)), self.includes])
+        self.key = fingerprint([os.path.normcase(str(self.root)), self.identity, self.includes])
         self.store = cache / self.key
         self.store.mkdir(parents=True, exist_ok=True, mode=0o700)
         require(
@@ -91,13 +113,13 @@ class Workspace:
         self.last_scan = 0.0
         self.last_version = None
         self.gaps = []
-        for rel in self.includes:
-            candidate = self.root
-            for part in rel.split("/"):
-                candidate = candidate / part
-                require(not linked(candidate), "Linked scope refused")
-            require(candidate.exists(), "Configured scope does not exist")
         self._schema()
+
+    def check_root(self):
+        require(
+            directory_identity(self.root) == self.identity,
+            "Checkout identity changed. Restart the server",
+        )
 
     def allows(self, rel):
         return not self.includes or any(
@@ -105,12 +127,15 @@ class Workspace:
         )
 
     def path(self, rel, *, evidence=False):
+        self.check_root()
         rel = normalize(rel)
         require(self.allows(rel), "Outside configured scope")
         p = self.root
         for part in rel.split("/"):
             p = p / part
-            require(not linked(p), "Linked path refused")
+            require(
+                not linked(p) and not hidden_or_link(p.lstat()), "Hidden or linked path refused"
+            )
         require(
             p.is_file() and p.stat().st_nlink == 1 and p.resolve().is_relative_to(self.root),
             "Missing, linked or non-file input",
@@ -154,7 +179,7 @@ class Workspace:
 
     def walk(self):
         # Reuse FindFirstFile metadata on Windows. The OS omits hardlink counts
-        # on DirEntry, so the content reader checks them before opening a file.
+        # on DirEntry, so refresh checks them even for unchanged files.
         pending = [(self.root, "")]
         while pending:
             parent, prefix = pending.pop()
@@ -168,7 +193,7 @@ class Workspace:
                     ):
                         continue
                     attributes = e.stat(follow_symlinks=False)
-                    if e.is_symlink() or getattr(attributes, "st_file_attributes", 0) & 0x400:
+                    if e.is_symlink() or hidden_or_link(attributes):
                         self.gaps.append(rel)
                         continue
                     if e.is_dir(follow_symlinks=False):
@@ -177,10 +202,19 @@ class Workspace:
                         else:
                             pending.append((Path(e.path), rel + "/"))
                     elif e.is_file(follow_symlinks=False) and self.allows(rel):
+                        if not attributes.st_nlink:
+                            attributes = os.stat(e.path, follow_symlinks=False)
+                        if attributes.st_nlink != 1:
+                            self.gaps.append(rel)
+                            continue
                         yield rel, Path(e.path), attributes
 
     @contextmanager
     def connect(self, write=False):
+        self.check_root()
+        require(
+            not linked(self.store) and self.store.resolve() == self.store, "State location changed"
+        )
         db = sqlite3.connect(self.store / "pipeline.sqlite3", timeout=30, isolation_level=None)
         db.row_factory = sqlite3.Row
         try:
@@ -188,6 +222,7 @@ class Workspace:
             db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             yield db
+            self.check_root()
             db.commit()
         finally:
             db.close()

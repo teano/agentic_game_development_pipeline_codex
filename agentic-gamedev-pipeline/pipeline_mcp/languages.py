@@ -85,7 +85,6 @@ LOAD = re.compile(
     r"\b(Resources\.Load(?:All|Async)?|Addressables\.LoadAssetAsync|load|preload)"
     r'(?:<[^>\n]*>)?\s*\(\s*["\x27]([^"\x27\r\n]+)["\x27]\s*[,)]'
 )
-IMPORT = re.compile(r"""(?:\bfrom\s*|\b(?:require|import)\s*\(?\s*)['"](\.[^'"\r\n]+)['"]""")
 LOCAL = re.compile(r"(?:^\s*(?:-\s*)?)([\w.]+):\s*\{fileID:\s*(-?\d+)\s*\}")
 HEADER = re.compile(r"^--- !u!\d+ &(-?\d+)")
 
@@ -126,7 +125,7 @@ def declaration(node, raw, owner, name, kind):
     )
 
 
-def declarations(raw, ext):
+def declarations(raw, ext, links):
     syntax = parser(ext[1:] if ext in {".cs", ".ts", ".tsx"} else "js").parse(raw)
     nodes = syntax.root_node.named_children
     scope = next(
@@ -145,6 +144,24 @@ def declarations(raw, ext):
         kind = node.type
         ident = node.child_by_field_name("name")
         name = ident.text.decode() if ident else ""
+        if ext != ".cs":
+            imported = None
+            if kind in {"import_statement", "export_statement"}:
+                imported = node.child_by_field_name("source")
+            elif kind == "call_expression":
+                func = node.child_by_field_name("function")
+                args = node.child_by_field_name("arguments")
+                if (
+                    func
+                    and func.text in {b"require", b"import"}
+                    and args
+                    and args.named_child_count
+                ):
+                    imported = args.named_children[0]
+            if imported and imported.type == "string":
+                ref = imported.text[1:-1].decode()
+                if ref.startswith("."):
+                    links.append(["import", ref, imported.start_point.row + 1])
         if kind in {"identifier", "type_identifier"}:
             token = node.text.decode()
             if token and token[0].isupper():
@@ -171,7 +188,18 @@ def declarations(raw, ext):
             if value and value.type in ("arrow_function", "function_expression"):
                 items.append(declaration(node, raw, owner, name, "function"))
             elif parent and parent.type in ("field_declaration", "event_field_declaration"):
-                items.append(declaration(parent, raw, owner, name, "field"))
+                shared = (
+                    sum(c.type == "variable_declarator" for c in node.parent.named_children) > 1
+                )
+                items.append(
+                    declaration(
+                        node if shared else parent,
+                        raw,
+                        owner,
+                        name,
+                        "field_part" if shared else "field",
+                    )
+                )
         stack.extend((child, owner) for child in reversed(node.named_children))
     return items, sorted(terms, key=lambda x: x[1]), syntax.root_node.has_error
 
@@ -179,8 +207,8 @@ def declarations(raw, ext):
 def python_declarations(raw, text):
     tree = ast.parse(text)
     starts = [len(raw) - len(text.encode())]
-    for line in text.splitlines(keepends=True):
-        starts.append(starts[-1] + len(line.encode()))
+    for line in raw[starts[0] :].splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
     items, terms, imports = [], [], []
     stack = [(tree, "")]
     while stack:
@@ -206,7 +234,18 @@ def python_declarations(raw, text):
                 )
             )
         if isinstance(node, ast.ImportFrom):
-            imports.append(["python", "." * node.level + (node.module or ""), node.lineno])
+            if node.module:
+                prefix = "." * node.level + node.module
+                imports.append(["python", prefix, node.lineno])
+                imports.extend(
+                    ["python_submodule_hint", prefix + "." + alias.name, node.lineno]
+                    for alias in node.names
+                    if alias.name != "*"
+                )
+            else:
+                imports.extend(
+                    ["python", "." * node.level + alias.name, node.lineno] for alias in node.names
+                )
         if isinstance(node, ast.Import):
             imports.extend(["python", a.name, node.lineno] for a in node.names)
         if isinstance(node, ast.Name) and node.id[0].isupper():
@@ -244,7 +283,7 @@ def parse(path, raw):
         items, terms, imports = python_declarations(raw, text)
         links.extend(imports)
     elif ext in CODE:
-        items, terms, error = declarations(raw, ext)
+        items, terms, error = declarations(raw, ext, links)
         if error:
             warning = "syntax tree incomplete"
     if ext == ".md":
@@ -267,16 +306,18 @@ def parse(path, raw):
                 objects[obj_id]["name"] = line.split(":", 1)[1].strip()[:80]
             if (m := LOCAL.match(line)) and m[2] != "0":
                 local.append([obj_id, m[1], m[2], i])
+            elif (m := re.match(r"^\s*-\s*\{fileID:\s*(-?\d+)\s*\}", line)) and m[1] != "0":
+                local.append([obj_id, "[]", m[1], i])
         if ext in UNITY or ext in CONFIG:
             for m in GUID.finditer(line):
                 if int(m[1], 16):
                     label = line.split(":", 1)[0].strip()[:72]
-                    links.append(["serialized", m[1].lower(), i, label])
+                    links.append(
+                        ["serialized", m[1].lower(), i, (f"#{obj_id} " if obj_id else "") + label]
+                    )
         if ext in CODE or ext in {".gd", ".lua"}:
             for m in LOAD.finditer(line):
                 links.append(["resource_hint", m[2], i, m[1]])
-            if ext in {".js", ".mjs", ".jsx", ".tsx", ".ts", ".cjs"}:
-                links.extend(["import", m[1], i] for m in IMPORT.finditer(line))
         if ext in {".tscn", ".tres", ".gd"}:
             links.extend(["resource_hint", m, i] for m in re.findall(r'"(res://[^"]+)"', line))
         if ext in {".css", ".html", ".uxml", ".uss"}:

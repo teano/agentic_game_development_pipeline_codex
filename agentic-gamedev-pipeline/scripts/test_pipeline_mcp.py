@@ -192,7 +192,7 @@ class MapTests(Fixture):
         self.assertEqual(part["first"], 2)
         with self.assertRaises(UnicodeDecodeError):
             x["patch_byte_range"](p, part["sha"], 3, 4, "a")
-        x["patch_byte_range"](p, part["sha"], part["start"], part["stop"], "def f(): return 2\r\n")
+        x["patch_byte_range"](p, part["sha"], part["start"], part["stop"], "def f(): return 2")
         self.assertEqual(f.read_bytes(), "# ё\r\ndef f(): return 2\r\n".encode())
         with self.assertRaises(ValueError):
             x["patch_byte_range"](p, part["sha"], 0, 1, "!")
@@ -231,6 +231,86 @@ class MapTests(Fixture):
             "Root/Moved.cs",
         )
 
+    def test_exact_spans(self):
+        f = self.write("mini.cs", "class Test { int A, B; void Play(){ Draw(); } void Update(){} }")
+        op = operations(Workspace(self.root, self.cache, edits=True))
+        part = op["read_source"]("mini.cs", symbol="Play")
+        self.assertEqual(part["text"], "void Play(){ Draw(); }")
+        self.assertEqual(op["trace_terms"](["Draw"])["items"][0]["inside"], "Test.Play")
+        self.assertEqual(op["read_source"]("mini.cs", symbol="B")["text"], "B")
+        op["patch_byte_range"]("mini.cs", part["sha"], part["start"], part["stop"], "void Play(){}")
+        self.assertEqual(f.read_text(), "class Test { int A, B; void Play(){} void Update(){} }")
+        self.write(
+            "lines.py", "\ufeff# header\x0c\r\ndef first(): return 1\r\ndef second():\r\n    pass"
+        )
+        op["refresh_index"]()
+        self.assertEqual(
+            op["read_source"]("lines.py", symbol="first")["text"], "def first(): return 1"
+        )
+        self.assertTrue(op["read_source"]("lines.py", symbol="second", count=1)["truncated"])
+
+    def test_dependencies_and_incomplete_assets(self):
+        self.write("tp/a.py", "from . import core\nfrom .sub import util\nclass Shared: pass")
+        self.write("tp/core.py", "print(1)")
+        self.write("tp/sub/util.py", "print(2)")
+        self.write("tp/sub/__init__.py", "")
+        self.write("foo.ts", "// import './other'\nexport const g=1")
+        self.write("other.ts", "export const x=1")
+        self.write(
+            "foo.cs", 'class Uses { Shared s; void Load(){ Resources.LoadAll<Sprite>("Cards"); } }'
+        )
+        self.write("Assets/Resources/Cards/a.png", "unread")
+        self.write("Assets/Resources/Cards/b.png", "unread")
+        self.write("Assets/damaged.asmdef", r'{"name":"\uDEAD"}')
+        guid = "d" * 32
+        self.write("foo.cs.meta", "guid: " + guid)
+        self.write(
+            "foo.prefab",
+            "--- !u!114 &123\n  m_Script: {fileID: 1, guid: " + guid + "}\n"
+            "--- !u!114 &124\n  m_Script: {fileID: 1, guid: " + guid + "}\n  - {fileID: 999}",
+        )
+        m = self.op["repo_map"]
+        self.assertEqual(self.op["refresh_index"]()["warnings"], 1)
+        for p in ("tp/core.py", "tp/sub/util.py"):
+            self.assertIn("tp/a.py", [x["path"] for x in m("impact", path=p)["items"]])
+        self.assertEqual(m("impact", path="other.ts")["items"], [])
+        self.assertEqual(m("impact", path="tp/a.py")["items"], [])
+        links = m("links", path="foo.cs")["items"]
+        self.assertEqual(sum(r["kind"] == "resource_hint" for r in links), 2)
+        self.assertEqual(sum(r["kind"] == "serialized" for r in links), 2)
+        self.assertTrue(any("999" in r["warning"] for r in m("gaps")["items"]))
+
+    def test_checkout_replaced(self):
+        old = self.ws.key
+        self.root.rename(self.temp / "old")
+        self.root.mkdir()
+        with self.assertRaises(ValueError):
+            self.op["workspace_status"]()
+        self.assertNotEqual(old, Workspace(self.root, self.cache).key)
+
+    @unittest.skipUnless(os.name == "nt", "Windows alternate streams and attributes")
+    def test_windows_files(self):
+        import ctypes
+
+        f = self.write("Src/Case.cs", "class Case {}")
+        stream = Path(str(f) + ":Extra")
+        stream.write_bytes(b"persist")
+        scoped = Workspace(self.root, self.cache, ["src"], edits=True)
+        self.assertEqual(scoped.key, Workspace(self.root, self.cache, ["Src"]).key)
+        op = operations(scoped)
+        self.assertEqual(op["refresh_index"]()["files"], 1)
+        op["patch_byte_range"]("Src/Case.cs", digest(f.read_bytes()), 6, 10, "New")
+        self.assertEqual(stream.read_bytes(), b"persist")
+        directory = str(f.parent)
+        archive = ctypes.windll.kernel32.GetFileAttributesW(directory)
+        self.assertTrue(ctypes.windll.kernel32.SetFileAttributesW(directory, archive | 2))
+        try:
+            self.assertEqual(op["refresh_index"]()["files"], 0)
+            with self.assertRaises(ValueError):
+                scoped.read("Src/Case.cs")
+        finally:
+            ctypes.windll.kernel32.SetFileAttributesW(directory, archive)
+
 
 class LedgerTests(Fixture):
     def setUp(self):
@@ -244,7 +324,14 @@ class LedgerTests(Fixture):
             dict(id="two", goal="migrate", checks=["C"], after=["one"]),
         ]
         self.change(
-            "run", "init", "owner", "open", note="decision", steps=self.plan, plan="Docs/plan.md"
+            "run",
+            "init",
+            "owner",
+            "open",
+            note="decision",
+            steps=self.plan,
+            plan="Docs/plan.md",
+            plan_sha=digest(b"# Plan"),
         )
         self.files = [self.path]
         self.write("proof/result.txt", "Observed transitions")
@@ -323,7 +410,14 @@ class LedgerTests(Fixture):
         for n, bad in enumerate(
             [{"completed": False}, {"total": 0}, {"failed": 1}, {"candidate": "wrong"}, {}]
         ):
-            payload = dict(id="A", candidate=v, completed=True, total=10, failed=0)
+            payload = dict(
+                id="A",
+                candidate=v,
+                trial=self.active("run", "one")["items"][0]["trial"],
+                completed=True,
+                total=10,
+                failed=0,
+            )
             payload.update(bad)
             self.write("proof/status.json", json.dumps(payload))
 
@@ -447,6 +541,139 @@ os._exit(80)
             self.assertEqual(len(self.op["handoffs"]("run")["items"]), revision)
         self.assertTrue(self.change("run", "unique", "dev", "begin", "one")["replay"])
         self.assertEqual(len(self.op["handoffs"]("run")["items"]), 1)
+
+    def test_plan_and_handoff(self):
+        with self.assertRaises(ValueError):
+            self.change(
+                "other",
+                "start",
+                "owner",
+                "open",
+                steps=self.plan,
+                note="bad",
+                plan="Docs/plan.md",
+                plan_sha="bad",
+            )
+        self.change(
+            "other",
+            "start",
+            "owner",
+            "open",
+            steps=self.plan,
+            note="ok",
+            plan="Docs/plan.md",
+            plan_sha=digest(b"# Plan").upper(),
+        )
+        v = self.submit()
+        self.change(
+            "run", "pass", "qa", "review", "one", 2, observed=v, reports=self.reports, note="ready"
+        )
+        self.change("run", "ok", "owner", "accept", "one", 3, observed=v, note="reviewed")
+        self.write("proof/result.txt", "other")
+        self.assertEqual(self.active("run")["total"], 0)
+        self.assertEqual(self.active("run")["stale_prerequisites"], ["one"])
+        with self.assertRaises(ValueError):
+            self.change("run", "wrong", "dev", "begin", "two")
+        self.change("run", "reopen", "owner", "return", "one", 4, observed=v, note="evidence drift")
+        self.assertEqual(self.active("run")["items"][0]["phase"], "REPAIR")
+
+    def test_duplicate_ack_and_complete_manifest(self):
+        self.files += [f"src/{i}.py" for i in range(25)]
+        for p in self.files:
+            self.write(p, "print(1)")
+        self.submit()
+
+        def ack(i):
+            try:
+                self.change("run", f"ack{i}", "qa", "ack", "one", 2, event=2)
+                return True
+            except ValueError:
+                return False
+
+        with ThreadPoolExecutor(6) as pool:
+            self.assertEqual(sum(pool.map(ack, range(6))), 1)
+        ev = self.op["evidence_summary"]
+        one = ev("run", "one", True)
+        two = ev("run", "one", True, one["next_input"])
+        self.assertEqual(set(one["inputs"]) | set(two["inputs"]), set(self.files))
+
+    def test_qa_returns_and_retests(self):
+        v = self.submit()
+        self.reports[0].update(automated=True, status="BLOCKED", files=[])
+        self.change(
+            "run",
+            "blocked",
+            "qa",
+            "review",
+            "one",
+            2,
+            observed=v,
+            note="missing",
+            reports=self.reports,
+        )
+        self.change(
+            "run",
+            "back",
+            "owner",
+            "return",
+            "one",
+            3,
+            observed=v,
+            note="architecture finding, released",
+        )
+        self.change("run", "fix", "dev", "begin", "one", 4)
+        self.change("run", "retry", "dev", "retest", "one", 5, note="tool repaired, writer stopped")
+        self.assertEqual(self.active("run", "one")["items"][0]["phase"], "QA")
+
+    def test_invalid_receipts(self):
+        v = self.submit()
+        trial = self.active("run", "one")["items"][0]["trial"]
+        a = "proof/a.json"
+        b = "proof/b.json"
+        rec = dict(id="A", candidate=v, trial=trial, completed=True, total=2, failed=0)
+        self.write(a, json.dumps(rec))
+        self.write(b, json.dumps(dict(rec, failed=1)))
+
+        def review():
+            self.change(
+                "run",
+                "review",
+                "qa",
+                "review",
+                "one",
+                2,
+                observed=v,
+                reports=self.reports,
+                note="test",
+            )
+
+        for paths in [[a, b], [b, a], [self.path]]:
+            self.reports[0]["files"] = paths
+            with self.assertRaises(ValueError):
+                review()
+        if os.name == "nt":
+            self.reports[0]["files"] = [self.path.upper()]
+            with self.assertRaises(ValueError):
+                review()
+        self.reports[0]["files"] = [a]
+        self.write(a, json.dumps(rec).replace('"failed": 0', '"failed": 1,"failed": 0'))
+        with self.assertRaises(ValueError):
+            review()
+        self.write(a, json.dumps(rec))
+        review()
+        self.change("run", "back", "owner", "return", "one", 3, observed=v, note="recheck")
+        self.change("run", "retry", "dev", "retest", "one", 4, note="tool updated")
+        with self.assertRaises(ValueError):
+            self.change(
+                "run", "old", "qa", "review", "one", 5, observed=v, reports=self.reports, note="old"
+            )
+
+    def test_context_after_submission(self):
+        self.op["refresh_index"](True)
+        self.write(self.path, "def g(): pass")
+        self.submit()
+        ctx = self.op["task_context"]("run", "one")
+        self.assertEqual(ctx["maps"][0]["items"][0]["name"], "g")
 
 
 class ProtocolTests(Fixture):
