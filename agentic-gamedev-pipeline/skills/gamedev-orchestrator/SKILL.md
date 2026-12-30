@@ -5,6 +5,8 @@ description: Explicit-invocation only. Use for `$gamedev-orchestrator` or an exp
 
 # GameDev Orchestrator
 
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#coordinate-a-run) for scoped discovery and handoffs to stage owners. Verify checkout and scope first. Use direct sources when unavailable.
+
 Start stage owners without inherited transcripts (`fork_turns="none"`). Use the [shared handoff](../gamedev-pipeline/references/artifacts-and-approval.md#short-stage-handoff) with actual decisions, complete relevant criteria and primary sources. Select [model and effort](../gamedev-pipeline/references/agent-model-policy.md) per assignment. Agree on the [return route](../gamedev-pipeline/references/verification-scope.md#deliver-a-result) and [recover missing results](../gamedev-pipeline/references/verification-scope.md#recover-a-missing-result) before repeating work.
 
 ## Optional refactoring

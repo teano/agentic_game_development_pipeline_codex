@@ -5,6 +5,8 @@ description: Explicit-invocation only. Use for $gamedev-refactoring or a delegat
 
 # GameDev Refactoring
 
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#coordinate-a-run) for scoped mapping, approved waves and candidate evidence. Verify checkout and scope first. Use direct sources when unavailable.
+
 Own the full refactoring assignment in this chat or return to the delegating [orchestrator](../gamedev-orchestrator/SKILL.md#optional-refactoring). Improve a specific maintenance problem while preserving observable behavior, appearance and supported contracts. The stage owner coordinates scope, approval, assignments and delivery. Delegate analysis, product edits, testing and final review. Never appoint a second stage owner for the same work.
 
 ## Frame the request
