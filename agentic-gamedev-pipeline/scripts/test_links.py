@@ -18,16 +18,17 @@ class LinkTests(unittest.TestCase):
         shutil.copytree(SOURCE, self.source)
 
     def test_installed_mcp_locations(self):
-        target=self.source.parent
-        for rel in ("pipeline_mcp/README.md","scripts/gamedev_mcp.py"):
-            (target/rel).parent.mkdir(exist_ok=True)
-            shutil.copyfile(SOURCE.parent/rel,target/rel)
-        sync(self.source,self.dest,apply=True)
-        guide=self.dest/"gamedev-pipeline"/"references"/"project-mcp.md"
-        package=guide.resolve().parents[3]
-        for rel in ("pipeline_mcp/README.md","scripts/gamedev_mcp.py"):
-            self.assertIn(rel,guide.read_text(encoding="utf-8"))
-            self.assertTrue((package/rel).samefile(target/rel))
+        target = self.source.parent
+        launcher = Path("scripts/gamedev_mcp.py")
+        (target / launcher.parent).mkdir()
+        shutil.copyfile(SOURCE.parent / launcher, target / launcher)
+        sync(self.source, self.dest, apply=True)
+        guide = self.dest / "gamedev-pipeline" / "references" / "project-mcp.md"
+        text = guide.read_text(encoding="utf-8")
+        self.assertIn("https://github.com/teano/gamedev-mcp", text)
+        self.assertIn(launcher.as_posix(), text)
+        self.assertTrue((guide.resolve().parents[3] / launcher).samefile(target / launcher))
+        self.assertFalse((target / "pipeline_mcp").exists())
 
     def test_check_install_and_repeat(self):
         first = sync(self.source, self.dest)
