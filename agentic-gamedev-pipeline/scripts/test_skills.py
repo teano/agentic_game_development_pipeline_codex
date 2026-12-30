@@ -536,6 +536,66 @@ class SkillPackageTests(unittest.TestCase):
             self.local_routes(scope),
         )
 
+    def test_check_selection_reaches_planning_and_both_verification_roles(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        for role in ("development-plan", "engineer", "qa-lead", "qa"):
+            with self.subTest(role=role):
+                owner = SKILLS / f"gamedev-{role}/SKILL.md"
+                self.assertIn((scope, "select-checks"), self.local_routes(owner))
+        self.assertIn(((refs / "behavior-and-acceptance.md").resolve(), "use-supplied-data"),
+                      self.local_routes(scope))
+        self.assertIn((scope, "before-a-costly-run"),
+                      self.local_routes(SKILLS / "gamedev-qa-lead/SKILL.md"))
+
+    def test_trigger_is_shared_by_author_reviewer_and_recheck(self) -> None:
+        scope = (SKILLS / "gamedev-pipeline/references/verification-scope.md").resolve()
+        for path in ("gamedev-engineer/SKILL.md", "gamedev-qa-lead/SKILL.md",
+                     "gamedev-qa/SKILL.md", "gamedev-refactoring/references/evidence.md"):
+            with self.subTest(path=path):
+                self.assertIn((scope, "verify-the-trigger"), self.local_routes(SKILLS / path))
+        profiles = SKILLS / "gamedev-qa/references/profiles.md"
+        for source, headings, link in (
+            (scope, ("Before a costly run", "Qualify a long run", "Recover a failed check",
+                     "Recheck a repair"), "#verify-the-trigger"),
+            (profiles, ("Gameplay and user flow", "Data and recovery"),
+             "../../gamedev-pipeline/references/verification-scope.md#verify-the-trigger"),
+        ):
+            text = source.read_text(encoding="utf-8")
+            for heading in headings:
+                with self.subTest(section=heading):
+                    match = re.search(r"^#{2,3} " + re.escape(heading) + r"$", text, re.M)
+                    self.assertIsNotNone(match)
+                    body = re.split(r"^#{1,6} ", text[match.end():], maxsplit=1, flags=re.M)[0]
+                    self.assertIn(link, MARKDOWN_LINK.findall(body))
+
+    def test_process_reuse_preserves_recovery_and_resource_checks(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        for owner in (refs / "engineering-profiles.md", SKILLS / "gamedev-qa/SKILL.md"):
+            with self.subTest(owner=owner):
+                self.assertIn((scope, "reuse-a-process"), self.local_routes(owner))
+        text = scope.read_text(encoding="utf-8")
+        setup, reuse = text.split("### Reuse a process\n", 1)
+        self.assertIn("#reuse-a-process", MARKDOWN_LINK.findall(
+            setup.split("### Prepare checks\n", 1)[1]))
+        links = MARKDOWN_LINK.findall(reuse.split("\n### ", 1)[0])
+        for route in ("#plan-recovery", "#release-a-resource"):
+            self.assertIn(route, links)
+
+    def test_infrastructure_and_diagnosis_use_the_shared_evidence_rules(self) -> None:
+        refs = SKILLS / "gamedev-pipeline/references"
+        scope = (refs / "verification-scope.md").resolve()
+        self.assertIn((scope, "keep-evidence-compact"),
+                      self.local_routes(refs / "engineering-profiles.md"))
+        measurements = scope.read_text(encoding="utf-8").split(
+            "### Return measurements\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("#keep-evidence-compact", MARKDOWN_LINK.findall(measurements))
+        for role in ("engineer", "qa", "qa-lead"):
+            with self.subTest(role=role):
+                self.assertIn((scope, "recover-a-failed-check"),
+                              self.local_routes(SKILLS / f"gamedev-{role}/SKILL.md"))
+
     def test_qa_handoffs_reach_the_same_lead_and_repair_policy(self) -> None:
         lead = SKILLS / "gamedev-qa-lead"
         entry = (lead / "SKILL.md").resolve()

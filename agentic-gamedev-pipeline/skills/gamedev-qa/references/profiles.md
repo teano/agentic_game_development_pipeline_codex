@@ -4,7 +4,7 @@ Choose only the methods applicable to the assigned result. Multiple profiles may
 
 ## Gameplay and user flow
 
-Start from an attainable state. Follow real input through the effect and next user action. Compare the normal route with a rejection or interruption before commitment. Resume without a reset that could hide the failure. Revisit a completed state to check duplicate effects. Check the join on one integrated candidate even when its parts were verified separately.
+Confirm the [actual starting condition](../../gamedev-pipeline/references/verification-scope.md#verify-the-trigger) on a reachable path. For example, removing the last item before starting a new session cannot expose accidental carryover of that item. Follow real input through the effect and next user action. Compare the normal route with a rejection or interruption before commitment. Resume without a reset that could hide the failure. Revisit a completed state to check duplicate effects. Check the join on one integrated candidate even when its parts were verified separately.
 
 ## Interface and input
 
@@ -20,7 +20,7 @@ Derive the expected change independently from the governing rule. Compare balanc
 
 ## Data and recovery
 
-Distinguish typed, derived, inherited and imported values by mechanism. Compare identical displayed values with different origins. Change a dependency and check export, reopening and the actual consumer. Test undo, redo, branching and nested changes when affected. Check a previous format and a failed load. Compare exact bytes only under an exact preservation rule. Do not equate service metadata with product state.
+Distinguish typed, derived, inherited and imported values by mechanism. Compare identical displayed values with different origins. Change a dependency and check export, reopening and the actual consumer. Test undo, redo, branching and nested changes when affected. Check a previous format and a failed load. For a [state transition](../../gamedev-pipeline/references/verification-scope.md#verify-the-trigger) check the first affected write and subsequent reads on each relevant record. Compare exact bytes only under an exact preservation rule. Do not equate service metadata with product state.
 
 ## Integration and environment
 
