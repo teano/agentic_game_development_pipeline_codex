@@ -21,6 +21,7 @@ sys.path.insert(0, str(HERE))
 
 from ledger import assignment
 from ledger.proof import mismatches
+from ledger.snapshot import capture_files
 from ledger.workflow import load, unique_fields
 from ledger.workspace import (
     Workspace,
@@ -31,6 +32,7 @@ from ledger.workspace import (
     normalize,
     require,
 )
+from qa_runtime import inputs
 
 MIB = 1024 * 1024
 
@@ -72,13 +74,27 @@ def capture(ws, work, adapter, sha, directory):
         source = stream.read(MIB + 1)
     require(len(source) <= MIB and digest(source) == sha, "Wrong or oversized adapter")
     (directory / "adapter.py").write_bytes(source)
-    budget = 32 * MIB
-    for name, expected in work["files"].items():
-        with ws.path(name).open("rb") as stream:
-            raw = stream.read(budget + 1)
-        budget -= len(raw)
-        require(budget >= 0 and digest(raw) == expected, "Candidate changed or exceeds 32 MiB")
-        (directory / expected).write_bytes(raw)
+    for name, raw in capture_files(ws, work["files"]):
+        (directory / work["files"][name]).write_bytes(raw)
+
+
+def worker_executable():
+    # CPython 3.12 with -S can report the base prefix even for a venv launcher.
+    # Launch the interpreter directly so Popen.pid still identifies the sender.
+    if os.name == "nt" and sys.implementation.name == "cpython":
+        launcher = Path(sys.executable)
+        base = getattr(sys, "_base_executable", None)
+        if (
+            launcher.name.lower() == "python.exe"
+            and launcher.parent.name.lower() == "scripts"
+            and (launcher.parent.parent / "pyvenv.cfg").is_file()
+            and base
+            and Path(base).is_absolute()
+            and Path(base) == Path(sys.base_prefix) / "python.exe"
+            and Path(base).is_file()
+        ):
+            return base
+    return sys.executable
 
 
 def start(directory, sha):
@@ -98,7 +114,7 @@ def start(directory, sha):
         env[key] = str(directory)
     with directory.with_suffix(".out").open("xb") as output:
         return subprocess.Popen(
-            [sys.executable, "-ISB", str(HERE / "qa_runtime" / "worker.py"), sha],
+            [worker_executable(), "-ISB", str(HERE / "qa_runtime" / "worker.py"), sha],
             cwd=directory,
             env=env,
             stdin=subprocess.PIPE,
@@ -147,10 +163,12 @@ def receipt(work, check, job, pid, raw):
     return ("FAIL" if data["failed"] else "PASS"), proof
 
 
-def execute(worker, work, check, bundle, timeout):
+def execute(worker, work, check, bundle, timeout, authorization):
     process, directory = worker
     job = dict(bundle, ticket=uuid.uuid4().hex, check=check, cases=work["suites"][check]["cases"])
     try:
+        if authorization is not None:
+            job["external"] = inputs.stage(authorization, check, directory)
         # A long write to a Windows stdin pipe can outlive communicate's timeout.
         # Pass only the digest through the pipe after staging the request.
         request = encode(job).encode()
@@ -175,7 +193,7 @@ def execute(worker, work, check, bundle, timeout):
         directory.with_suffix(".job").unlink(missing_ok=True)
 
 
-def dispatch(ws, work, directory, sha, workers, reserve, timeout):
+def dispatch(ws, work, directory, sha, workers, reserve, timeout, authorization):
     bundle = dict(snapshot=str(directory), files=work["files"])
     checks = list(work["suites"])
     ready = []
@@ -197,7 +215,7 @@ def dispatch(ws, work, directory, sha, workers, reserve, timeout):
                     "QA assignment changed",
                 )
                 futures = [
-                    pool.submit(execute, worker, work, check, bundle, timeout)
+                    pool.submit(execute, worker, work, check, bundle, timeout, authorization)
                     for worker, check in zip(ready, batch, strict=True)
                 ]
                 ready.clear()
@@ -213,7 +231,21 @@ def dispatch(ws, work, directory, sha, workers, reserve, timeout):
     return results
 
 
-def run(ws, run, task, assigned, adapter, sha, evidence, *, workers=1, reserve=0, timeout=30):
+def run(
+    ws,
+    run,
+    task,
+    assigned,
+    adapter,
+    sha,
+    evidence,
+    *,
+    workers=1,
+    reserve=0,
+    timeout=30,
+    external=None,
+    external_sha256=None,
+):
     require(
         type(workers) is int
         and type(reserve) is int
@@ -226,12 +258,13 @@ def run(ws, run, task, assigned, adapter, sha, evidence, *, workers=1, reserve=0
     work = assignment.snapshot(ws, run, task)
     require(assigned and work["assignment"] == assigned and work["suites"], "Wrong QA assignment")
     destination(ws, run, evidence)
-    ticket = fingerprint([sha, uuid.uuid4().hex])
+    authorization = inputs.authorize(ws, work, sha, external, external_sha256)
+    ticket = fingerprint([sha, external_sha256, uuid.uuid4().hex])
     with tempfile.TemporaryDirectory(prefix="qa-") as tmp:
         directory = Path(tmp)
         capture(ws, work, Path(adapter), sha, directory)
         assignment.claim(ws, work, ticket)
-        results = dispatch(ws, work, directory, sha, workers, reserve, timeout)
+        results = dispatch(ws, work, directory, sha, workers, reserve, timeout, authorization)
     require(assignment.snapshot(ws, run, task) == work, "QA assignment changed")
     folder = destination(ws, run, evidence)
     reports = []
@@ -254,6 +287,7 @@ def run(ws, run, task, assigned, adapter, sha, evidence, *, workers=1, reserve=0
         rev=work["rev"],
         generation=work["generation"],
         adapter_sha256=sha,
+        **({"external_sha256": external_sha256} if authorization is not None else {}),
         reports=reports,
         remaining=[k for k in work["checks"] if k not in work["suites"]],
     )
@@ -264,6 +298,8 @@ def main():
     for name in ("root", "run", "task", "assignment", "adapter", "adapter-sha256", "evidence"):
         cli.add_argument("--" + name, required=True)
     cli.add_argument("--cache")
+    cli.add_argument("--external", help="Absolute path of the approved external data manifest")
+    cli.add_argument("--external-sha256", type=str.lower, help="Approved SHA-256 of that manifest")
     cli.add_argument("--include", action="append", default=[])
     cli.add_argument("--workers", type=int, default=1)
     cli.add_argument("--reserve", type=int, default=0)
@@ -282,6 +318,8 @@ def main():
             workers=args.workers,
             reserve=args.reserve,
             timeout=args.timeout,
+            external=args.external,
+            external_sha256=args.external_sha256,
         )
         sys.stdout.buffer.write(encode(out).encode() + b"\n")
         return int(bool(out["remaining"]) or any(r["status"] != "PASS" for r in out["reports"]))

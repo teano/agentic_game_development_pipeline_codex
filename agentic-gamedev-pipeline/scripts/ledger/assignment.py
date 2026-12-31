@@ -86,9 +86,14 @@ def issue(ws, run, name, t, action, previous):
     t["trial"] = fingerprint(["trial", t["assignment"]])
 
 
+def check_scope(t, scope):
+    if scope is not None and "scope" in t:
+        require(t["scope"] == scope, "Different assignment checkout")
+
+
 def verify_receipt(ws, t, key, obj):
-    if ws is not None and "scope" in t:
-        require(t["scope"] == ws.key, "Different assignment checkout")
+    if ws is not None:
+        check_scope(t, ws.key)
     suite = t.get("suites", {}).get(key)
     if not suite:
         require("cases" not in obj and "assignment" not in obj, "Undeclared suite")

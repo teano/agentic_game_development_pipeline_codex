@@ -3,7 +3,7 @@
 import json
 
 from . import workflow
-from .current import Audit, valid
+from .current import Audit, needed, valid
 from .manifest import inventory, shared_conflict
 from .workspace import fingerprint, require
 
@@ -24,7 +24,7 @@ def _latest(db, run, wanted, after=0):
     return latest
 
 
-def _scope(run, state, audit, full):
+def _scope(run, state, audit, full, branch=None):
     info = dict(
         run=run,
         scope="run" if full else "ancestors",
@@ -35,6 +35,10 @@ def _scope(run, state, audit, full):
     )
     if full:
         info.update(audit.status())
+    else:
+        info["legacy_acceptances"] = [
+            name for name in audit.legacy_acceptances if branch is None or name in branch
+        ]
     return info
 
 
@@ -75,6 +79,8 @@ def _card(ws, state, name, audit, latest):
             # Inventory returns every path in order or fails explicitly (including over 500).
             try:
                 paths = inventory(ws, task["areas"])
+                if hasattr(ws, "watch_inventory"):
+                    ws.watch_inventory(task["areas"], set(paths))
                 added = [path for path in paths if path not in task["files"]]
                 row["added_inputs"] = added
                 if added:
@@ -89,32 +95,40 @@ def _card(ws, state, name, audit, latest):
     return row
 
 
+def _task_names(tasks):
+    names = [workflow.token(name) for name in workflow.listed(tasks)]
+    require(len(set(names)) == len(names), "Repeated task")
+    return names
+
+
+def _task_view(run, state, audit, names, full, card):
+    # Other branches may share this audit. Include only this query's prerequisites.
+    selected = set(names)
+    branch = needed(state, names)
+    return dict(
+        **_scope(run, state, audit, full, branch),
+        seq=state["seq"],
+        items=[card(name) for name in names],
+        ancestors=[card(name) for name in audit.inputs if name in branch and name not in selected],
+    )
+
+
 def inspect_tasks(ws, run, tasks=None):
     """Check selected branches once. Only an omitted task list requests global status."""
     if tasks is not None:
-        tasks = [workflow.token(name) for name in workflow.listed(tasks)]
-        require(len(set(tasks)) == len(tasks), "Repeated task")
+        tasks = _task_names(tasks)
     with ws.connect() as db:
         state = workflow.load(db, run)
         names = state["order"] if tasks is None else tasks
         require(set(names) <= state["tasks"].keys(), "Unknown task")
         audit = Audit(ws, state, workflow.summary, tasks)
         latest = _latest(db, run, {name for name in audit.inputs if state["tasks"][name]["rev"]})
-        selected = set(names)
-        return dict(
-            **_scope(run, state, audit, tasks is None),
-            seq=state["seq"],
-            items=[_card(ws, state, name, audit, latest) for name in names],
-            ancestors=[
-                _card(ws, state, name, audit, latest)
-                for name in audit.inputs
-                if name not in selected
-            ],
+        return _task_view(
+            run, state, audit, names, tasks is None, lambda n: _card(ws, state, n, audit, latest)
         )
 
 
-def role_inbox(ws, run, role, after=0, limit=10):
-    """Page through outstanding deliveries, including ones paused by changed files."""
+def _validate_inbox(role, after=0, limit=10):
     require(
         role in ("dev", "qa", "owner")
         and type(after) is int
@@ -123,6 +137,44 @@ def role_inbox(ws, run, role, after=0, limit=10):
         and 1 <= limit <= 40,
         "Invalid inbox query",
     )
+
+
+def _pending(state, latest, role, after):
+    return [
+        name
+        for name in reversed(latest)
+        if latest[name][0] > after
+        and not latest[name][1]
+        and workflow.ROUTES[state["tasks"][name]["phase"]] == role
+    ]
+
+
+def _inbox_view(db, run, state, audit, pending, card, role, after=0, limit=10):
+    rows = []
+    for name in pending[:limit]:
+        row = card(name).copy()
+        event, _ = _event(db, run, row["event"])
+        row.update(
+            actor=event["actor"],
+            action=event["action"],
+            seq=row["event"],
+            inputs_current=row["current"],
+            current=not (row["affected"] or row["blocked_by"]),
+        )
+        rows.append(row)
+    return dict(
+        **_scope(run, state, audit, False, needed(state, pending[:limit])),
+        role=role,
+        current_seq=state["seq"],
+        items=rows,
+        next_after=rows[-1]["seq"] if rows else after,
+        has_more=len(pending) > limit,
+    )
+
+
+def role_inbox(ws, run, role, after=0, limit=10):
+    """Page through outstanding deliveries, including ones paused by changed files."""
+    _validate_inbox(role, after, limit)
     with ws.connect() as db:
         state = workflow.load(db, run)
         require(after <= state["seq"], "Cursor past the end of this run")
@@ -132,28 +184,18 @@ def role_inbox(ws, run, role, after=0, limit=10):
             if task["rev"] and workflow.ROUTES[task["phase"]] == role
         }
         latest = _latest(db, run, wanted, after)
-        pending = [name for name in reversed(latest) if not latest[name][1]]
-        names = pending[:limit]
-        audit = Audit(ws, state, workflow.summary, names)
-        rows = []
-        for name in names:
-            row = _card(ws, state, name, audit, latest)
-            event, _ = _event(db, run, row["event"])
-            row.update(
-                actor=event["actor"],
-                action=event["action"],
-                seq=row["event"],
-                inputs_current=row["current"],
-                current=not (row["affected"] or row["blocked_by"]),
-            )
-            rows.append(row)
-        return dict(
-            **_scope(run, state, audit, False),
-            role=role,
-            current_seq=state["seq"],
-            items=rows,
-            next_after=rows[-1]["seq"] if rows else after,
-            has_more=len(pending) > limit,
+        pending = _pending(state, latest, role, after)
+        audit = Audit(ws, state, workflow.summary, pending[:limit])
+        return _inbox_view(
+            db,
+            run,
+            state,
+            audit,
+            pending,
+            lambda n: _card(ws, state, n, audit, latest),
+            role,
+            after,
+            limit,
         )
 
 

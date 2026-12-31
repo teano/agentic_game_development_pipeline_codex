@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from ledger import inspection
 from ledger.workspace import digest
+from test_decision import machine
 from test_work_ledger import SCRIPT, Fixture
 
 
@@ -27,6 +28,7 @@ class InspectionTests(Fixture):
                     checks=checks or ["cap"],
                 )
             )
+        self.graph = graph
         self.change = self.op["plan_update_step"]
         self.opening = dict(
             run="r",
@@ -52,6 +54,8 @@ class InspectionTests(Fixture):
             files=[f"Game/{name}/source"],
             note="submitted",
         )
+        if self.graph[name]:
+            command["snapshot_sha"] = self.op["input_snapshot"]("r", name, 1, 1)["snapshot_sha"]
         return command, self.change(**command)
 
     def finish(self, name, basis=None):
@@ -63,6 +67,8 @@ class InspectionTests(Fixture):
             json.dumps(
                 dict(
                     id="cap",
+                    expected=10,
+                    actual=10,
                     trial=submitted["trial"],
                     candidate=candidate,
                     completed=True,
@@ -93,9 +99,17 @@ class InspectionTests(Fixture):
             note="accepted",
             trial=submitted["trial"],
         )
+        raw = f"Proof/{name}-raw.txt"
+        self.write(raw, "count 10")
+        sources = {raw: digest(b"count 10"), **(basis or {})}
+        card = self.op["plan_get_active"]("r", name)["items"][0]
+        command.update(
+            basis=sources,
+            proof_sha=card["proof_sha"],
+            reports=[machine("cap", 10, 10, *sources, trial=submitted["trial"])],
+        )
         if basis is not None:
-            card = self.op["plan_get_active"]("r", name)["items"][0]
-            command.update(basis=basis, generation=1, proof_sha=card["proof_sha"])
+            command.update(generation=1)
             return command, self.op["batch_update"]([command])["items"][0]["result"]
         return command, self.change(**command)
 
@@ -107,7 +121,7 @@ class InspectionTests(Fixture):
         self.write("Game/x/source", "11")
         with patch.object(self.ws, "read_digest", wraps=self.ws.read_digest) as read:
             narrow = inspection.inspect_tasks(self.ws, "r", ["d", "b"])
-        self.assertEqual(read.call_count, 9)  # pinned plan, four inputs, four receipts
+        self.assertEqual(read.call_count, 13)  # plan plus input, receipt and basis per task
         self.assertEqual(narrow["scope"], "ancestors")
         self.assertTrue({"ready", "affected", "stale"}.isdisjoint(narrow))
         self.assertEqual([r["task"] for r in narrow["ancestors"]], ["a", "c"])
@@ -216,7 +230,7 @@ class InspectionTests(Fixture):
                 [a, b, dict(a, request_id="absent"), dict(self.opening, note="different")],
                 full=True,
             )
-        self.assertEqual(read.call_count, 5)
+        self.assertEqual(read.call_count, 7)
         self.assertEqual(database.read_bytes(), before)
         self.assertTrue(result["ready"])
         self.assertEqual(
@@ -246,7 +260,9 @@ class InspectionTests(Fixture):
         with patch.object(self.ws, "read_digest", wraps=self.ws.read_digest) as read:
             local = self.op["reconcile_requests"](commands)
         paths = {call.args[0] for call in read.call_args_list}
-        self.assertEqual(paths, {"Docs/plan.md", "Game/a/source", "Proof/a.json"})
+        self.assertEqual(
+            paths, {"Docs/plan.md", "Game/a/source", "Proof/a.json", "Proof/a-raw.txt"}
+        )
         self.assertNotIn("ready", local)
         self.assertTrue(local["items"][0]["event_current"])
         self.assertEqual(local["items"][1]["status"], "conflict")

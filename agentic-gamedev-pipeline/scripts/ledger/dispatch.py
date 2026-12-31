@@ -2,10 +2,11 @@
 
 import json
 
+from . import delivery
 from .batch import dispatch_batch
 from .workspace import encode, require
 
-MAX_LINE = 1024 * 1024
+MAX_LINE = delivery.MAX_LINE
 
 
 def _unique(pairs):
@@ -18,11 +19,14 @@ def _decode(raw):
     require(raw is not None, "Dispatch line exceeds 1 MiB")
     entry = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
     require(isinstance(entry, dict), "Expected a JSON object")
-    encode(entry).encode()  # Reject non-finite numbers and unpaired surrogates.
+    require(len(encode(entry).encode()) <= MAX_LINE, "Dispatch line exceeds 1 MiB")
     return entry
 
 
 def _drain(ws, pending, line, output):
+    if not pending:
+        return
+    saved = delivery._save(ws, pending, explicit=False)
     while pending:
         # The writer checks actual graph edges in the transaction. A related
         # command starts the next transaction, ahead of any later arrivals.
@@ -34,6 +38,8 @@ def _drain(ws, pending, line, output):
                 and ("result" in row) != ("error" in row),
                 "Mismatched dispatch result",
             )
+        delivery.attach(saved, rows)
+        del saved[:len(rows)]
         for row in rows:
             print(encode(dict(row, line=line)), file=output, flush=True)
             line += 1

@@ -190,7 +190,15 @@ def legacy_source(root, key, legacy_dir):
 
 def import_legacy(store, schema, root, legacy_dir=None):
     """One explicit, offline upgrade. Never merge histories or replace existing state."""
-    from .history import TABLES, checksum, replay_history, schema_version, seal, verify_checksum
+    from .history import (
+        checksum,
+        create_deliveries,
+        replay_history,
+        schema_version,
+        seal,
+        tables,
+        verify_checksum,
+    )
 
     source = legacy_source(root, store.name, legacy_dir)
     target = store / DATABASE
@@ -208,7 +216,9 @@ def import_legacy(store, schema, root, legacy_dir=None):
             version = schema_version(src)
             dst.executescript(schema)
             with dst:
-                for table, columns, _ in TABLES:
+                if version >= 4:
+                    create_deliveries(dst)
+                for table, columns, _ in tables(version):
                     definition = src.execute(
                         "SELECT type,rootpage FROM sqlite_master WHERE name=?", (table,)
                     ).fetchone()
@@ -219,7 +229,7 @@ def import_legacy(store, schema, root, legacy_dir=None):
                     rows = src.execute(f"SELECT {columns} FROM {table}")
                     values = ",".join("?" for _ in rows.description)
                     dst.executemany(f"INSERT INTO {table} VALUES ({values})", rows)
-                replay_history(dst)
+                replay_history(dst, scope=store.name)
                 if version >= 2:
                     verify_checksum(src, checksum(dst, version))
                 seal(dst, 1)

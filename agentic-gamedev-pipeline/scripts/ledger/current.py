@@ -1,5 +1,6 @@
 """Recheck the live inputs and proof of each relevant predecessor once per operation."""
 
+from .assignment import check_scope
 from .manifest import complete, shared_conflict
 
 
@@ -27,8 +28,18 @@ def current(ws, task):
 
 def legacy_hold(task):
     return task["phase"] == "HOLD" and any(
-        "machine" not in proof and "manual" not in proof for proof in task["proof"].values()
+        "manual" not in proof and "expected" not in proof.get("machine", {})
+        for proof in task["proof"].values()
     )
+
+
+def needed(state, targets):
+    """Expand selected tasks to include every prerequisite, in one topological pass."""
+    names = set(targets)
+    for name in reversed(state["order"]):
+        if name in names:
+            names.update(state["tasks"][name]["after"])
+    return names
 
 
 class Audit:
@@ -38,11 +49,8 @@ class Audit:
         tasks = state["tasks"]
         order = state["order"]
         if targets is not None:
-            needed = set(targets)
-            for name in reversed(order):
-                if name in needed:
-                    needed.update(tasks[name]["after"])
-            order = [name for name in order if name in needed]
+            selected = needed(state, targets)
+            order = [name for name in order if name in selected]
         self.plan_current = valid(ws, state["plan"])
         self.inputs = {}
         self.basis = {}
@@ -51,10 +59,17 @@ class Audit:
         self.affected = []
         self.blocked = {}
         self.legacy = set()
+        self.legacy_acceptances = [
+            name
+            for name in order
+            if tasks[name]["phase"] == "ACCEPTED" and "proof_sha" not in tasks[name]
+        ]
         self.unscoped = unscoped(state)
+        self.invalid_suppliers = set(self.legacy_acceptances)
         roots = {}
         for name in order:
             task = tasks[name]
+            check_scope(task, ws.key)
             if legacy_hold(task):
                 self.legacy.add(name)
             self.inputs[name] = current(ws, task)
@@ -81,6 +96,10 @@ class Audit:
             ):
                 self.stale.append(name)
                 causes.add(name)
+            if task["phase"] == "ACCEPTED" and "baseline" not in task:
+                self.invalid_suppliers.add(name)
+            if name in self.invalid_suppliers:
+                causes.add(name)
             roots[name] = causes
             if causes or not self.plan_current:
                 self.affected.append(name)
@@ -95,6 +114,7 @@ class Audit:
     def status(self):
         return dict(
             ready=self.ready,
+            legacy_acceptances=self.legacy_acceptances,
             plan_current=self.plan_current,
             unscoped=self.unscoped,
             stale=self.stale,
@@ -108,8 +128,14 @@ class Audit:
             stale=name in self.stale,
             affected=name in self.affected,
         )
-        if row["blocked_by"]:
+        if name in self.legacy_acceptances:
+            row["legacy_acceptance"] = True
+        if self.invalid_suppliers.intersection(row["blocked_by"]):
+            row["next"] = "recheck legacy prerequisites or start a new authorized run with areas"
+        elif row["blocked_by"]:
             row["next"] = "reconcile prerequisites"
+        elif name in self.invalid_suppliers:
+            row["next"] = "return for retest if scoped and unused, otherwise new authorized run"
         elif self.plan_current and name in self.legacy:
             row["next"] = "return for retest and new review of legacy proof"
         elif not self.plan_current or row["stale"]:

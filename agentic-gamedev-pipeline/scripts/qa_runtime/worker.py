@@ -23,10 +23,15 @@ def main():
     root = Path(job["snapshot"])
     source = checked(root / "adapter.py", adapter_sha)
     files = {path: checked(root / sha, sha) for path, sha in job["files"].items()}
+    kwargs = {}
+    if "external" in job:
+        kwargs["external"] = {
+            name: checked(Path.cwd() / sha, sha) for name, sha in job["external"].items()
+        }
     # The reviewed adapter is the only executable supplied by the caller.
     namespace = {"__name__": "qa_adapter"}
     exec(compile(source, "qa_adapter.py", "exec"), namespace)
-    actual = namespace["run"](job["check"], tuple(job["cases"]), files)
+    actual = namespace["run"](job["check"], tuple(job["cases"]), files, **kwargs)
     if type(actual) is not dict or any(type(k) is not str for k in actual):
         raise ValueError("Return a dict of case IDs to actual values")
     reply = dict(ticket=job["ticket"], pid=os.getpid(), check=job["check"], actual=actual)

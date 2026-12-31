@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from test_work_ledger import Fixture
@@ -46,6 +47,18 @@ def run(check, cases, files):
     return {case: min(int(case), cap) for case in reversed(cases)}
 """
 
+EXTERNAL = """
+def run(check, cases, files, *, external):
+    assert set(files) == {"Game/cap.txt"}
+    if check == "local":
+        assert not external
+        cap = int(files["Game/cap.txt"])
+    else:
+        assert set(external) == {"limit"}
+        cap = int(external["limit"])
+    return {case: min(int(case), cap) for case in cases}
+"""
+
 
 class RunnerTests(Fixture):
     def setUp(self):
@@ -84,7 +97,7 @@ class RunnerTests(Fixture):
     def review(self, result):
         return self.change(
             "r",
-            "q",
+            f"q{result['rev']}",
             "qa",
             "review",
             "cap",
@@ -96,6 +109,8 @@ class RunnerTests(Fixture):
         )
 
     def test_isolation_prestart_full_handoff(self):
+        from test_decision import machine
+
         self.prepare("one", "range", "three", "four", "five")
         # Clearing all of os.environ loses unrelated empty Git values on Windows.
         for key, value in {"PARENT_ONLY": "secret", "XDG_CACHE_HOME": str(self.temp)}.items():
@@ -119,6 +134,17 @@ class RunnerTests(Fixture):
             validate_history(db)
         self.assertEqual(self.review(result)["phase"], "HOLD")
         self.assertFalse(self.op["plan_get_active"]("r")["ready"])
+        held = self.op["plan_get_active"]("r", "cap")["items"][0]
+        source = "Proof/independent.txt"
+        self.write(source, "At cap 10, input 12 gives 10. Inputs 10, 0, 11 give 10, 0, 10.")
+        findings = [
+            machine(key, 10, 10, source, cases=["12"], trial=held["trial"])
+            for key in ("one", "three", "four", "five")
+        ]
+        values = [10, 0, 10]
+        findings.append(
+            machine("range", values, values, source, cases=["10", "0", "11"], trial=held["trial"])
+        )
         self.change(
             "r",
             "a",
@@ -129,6 +155,9 @@ class RunnerTests(Fixture):
             observed=result["observed"],
             note="independent owner decision",
             trial=self.job["trial"],
+            proof_sha=held["proof_sha"],
+            basis={source: self.ws.hash_file(source)},
+            reports=findings,
         )
         self.assertTrue(self.op["plan_get_active"]("r")["ready"])
         with self.ws.connect() as db:
@@ -160,6 +189,157 @@ class RunnerTests(Fixture):
             runner.receipt(
                 work, "ok", job, 42, encode(good).replace('"12":10', '"12":10,"12":10').encode()
             )
+
+    def test_worker_executable_guards(self):
+        launcher = self.temp / "env" / "Scripts" / "python.exe"
+        launcher.parent.mkdir(parents=True)
+        base = self.temp / "python.exe"
+        fake = dict(
+            implementation=SimpleNamespace(name="cpython"),
+            executable=str(launcher),
+            _base_executable=str(base),
+            base_prefix=str(self.temp),
+        )
+
+        def selected(**overrides):
+            with patch.object(runner, "sys", SimpleNamespace(**(fake | overrides))):
+                return runner.worker_executable()
+
+        with patch.object(runner, "os", SimpleNamespace(name="nt")):
+            self.assertEqual(selected(), str(launcher))
+            (launcher.parent.parent / "pyvenv.cfg").touch()
+            self.assertEqual(selected(), str(launcher))
+            base.touch()
+            self.assertEqual(selected(), str(base))
+            self.assertEqual(selected(_base_executable=None), str(launcher))
+            self.assertEqual(selected(_base_executable="python.exe"), str(launcher))
+            self.assertEqual(selected(base_prefix=str(self.root)), str(launcher))
+            self.assertEqual(selected(implementation=SimpleNamespace(name="other")), str(launcher))
+        with patch.object(runner, "os", SimpleNamespace(name="posix")):
+            self.assertEqual(selected(), str(launcher))
+
+    def external(self, **overrides):
+        self.adapter.write_bytes(EXTERNAL.encode())
+        self.sha = digest(self.adapter.read_bytes())
+        manifest = self.temp / "external" / "inputs.json"
+        manifest.parent.mkdir(exist_ok=True)
+        suites = {"cached": {"limit": digest(b"10")}, "local": {}}
+        data = dict(assignment=self.job["assignment"], adapter_sha256=self.sha, suites=suites)
+        raw = encode(data | overrides).encode()
+        manifest.write_bytes(raw)
+        return dict(external=manifest, external_sha256=digest(raw))
+
+    def test_external_corruption_sealed_then_clean_reissue(self):
+        self.prepare("cached", "local")
+        approved = self.external()
+        limit = approved["external"].parent / "limit"
+        limit.write_bytes(b"09")
+        result = self.invoke(**approved, workers=2)
+        reports = {r["id"]: r for r in result["reports"]}
+        self.assertEqual(reports["cached"]["status"], "BLOCKED")
+        self.assertIn("external input", reports["cached"]["observation"])
+        self.assertNotIn("files", reports["cached"])
+        self.assertEqual(reports["local"]["status"], "PASS")
+        self.assertEqual(limit.read_bytes(), b"09")
+        with self.assertRaises(ValueError):
+            self.invoke(**approved)
+        self.job = self.review(result)
+        self.assertNotEqual(self.job["assignment"], result["assignment"])
+        limit.write_bytes(b"10")
+        with self.assertRaisesRegex(ValueError, "authorization"):
+            self.invoke(**approved)
+        fresh = self.external()
+        retry = self.invoke(**fresh, reserve=1)
+        self.assertEqual(retry["external_sha256"], fresh["external_sha256"])
+        self.assertEqual([r["status"] for r in retry["reports"]], ["PASS", "PASS"])
+        self.assertEqual(self.review(retry)["phase"], "HOLD")
+        self.assertEqual(limit.read_bytes(), b"10")
+        self.assertEqual(len(list(self.proof.iterdir())), 3)
+
+    def test_external_wrong_value_cannot_hide_defect_or_be_substituted_after_capture(self):
+        self.input.write_bytes(b"9")
+        self.prepare("cached", "local")
+        suites = {"cached": {"limit": digest(b"9")}, "local": {}}
+        approved = self.external(suites=suites)
+        limit = approved["external"].parent / "limit"
+        limit.write_bytes(b"10")
+        result = self.invoke(**approved)
+        self.assertEqual([r["status"] for r in result["reports"]], ["BLOCKED", "FAIL"])
+        self.job = self.change("r", "again", "owner", "recover", "cap", 2, note="reissue")
+        limit.write_bytes(b"9")
+        original = runner.inputs.stage
+
+        def tamper(authorization, check, directory):
+            files = original(authorization, check, directory)
+            if files:
+                (directory / files["limit"]).write_bytes(b"10")
+            return files
+
+        with patch.object(runner.inputs, "stage", tamper):
+            retry = self.invoke(**self.external(suites=suites))
+        self.assertEqual([r["status"] for r in retry["reports"]], ["BLOCKED", "FAIL"])
+        self.assertEqual(self.review(retry)["phase"], "REPAIR")
+
+    def test_invalid_external_authority_never_claims(self):
+        self.prepare("cached", "local")
+        approved = self.external()
+        for bad in [
+            dict(external=approved["external"]),
+            dict(external_sha256=approved["external_sha256"]),
+            approved | dict(external_sha256="0" * 64),
+            approved | dict(external=self.write("inside.json", approved["external"].read_bytes())),
+        ]:
+            with self.assertRaises(ValueError):
+                self.invoke(**bad)
+        for change in [
+            dict(assignment="old"),
+            dict(adapter_sha256="0" * 64),
+            dict(extra=True),
+            dict(suites={"cached": {"limit": digest(b"10")}}),
+            dict(suites={"cached": {}, "local": {}}),
+            dict(suites={"cached": {"limit": "invalid"}, "local": {}}),
+            dict(suites={"cached": {"../limit": digest(b"10")}, "local": {}}),
+            dict(suites={"cached": {"inputs.json": digest(b"10")}, "local": {}}),
+            dict(suites={"cached": {"limit": digest(b"10")}, "local": {"LIMIT": digest(b"9")}}),
+        ]:
+            with self.assertRaises(ValueError):
+                self.invoke(**self.external(**change))
+        result = self.invoke(**self.external())
+        self.assertEqual([r["status"] for r in result["reports"]], ["BLOCKED", "PASS"])
+        self.assertFalse((approved["external"].parent / "limit").exists())
+
+    def test_external_missing_manifest_never_defaults_to_cached_value(self):
+        self.prepare("cached", "local")
+        self.external()
+        result = self.invoke()
+        self.assertEqual([r["status"] for r in result["reports"]], ["BLOCKED", "BLOCKED"])
+        self.assertFalse(list(self.proof.iterdir()))
+
+    def test_external_rejects_link_and_duplicate_key(self):
+        self.prepare("cached", "local")
+        approved = self.external()
+        manifest = approved["external"]
+        raw = manifest.read_bytes()
+        duplicate = b'{"suites":{},' + raw[1:]
+        manifest.write_bytes(duplicate)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            self.invoke(external=manifest, external_sha256=digest(duplicate))
+        manifest.write_bytes(raw)
+        other = self.temp / "unapproved"
+        other.write_bytes(b"10")
+        (manifest.parent / "limit").hardlink_to(other)
+        result = self.invoke(**approved)
+        self.assertEqual([r["status"] for r in result["reports"]], ["BLOCKED", "PASS"])
+        self.assertEqual(other.read_bytes(), b"10")
+
+    def test_external_exact_file_name_even_on_case_insensitive_volumes(self):
+        self.prepare("cached", "local")
+        approved = self.external()
+        renamed = approved["external"].parent / "LIMIT"
+        renamed.write_bytes(b"10")
+        result = self.invoke(**approved)
+        self.assertEqual([r["status"] for r in result["reports"]], ["BLOCKED", "PASS"])
+        self.assertEqual(renamed.read_bytes(), b"10")
 
     def test_bad_args_never_claim_or_execute(self):
         self.prepare("one")
@@ -249,8 +429,7 @@ class RunnerTests(Fixture):
             self.assertCountEqual(pool.map(attempt, range(2)), ["PASS", "duplicate"])
         self.assertEqual(len(list(self.proof.iterdir())), 1)
 
-    def test_cli_mixed_assignment(self):
-        self.prepare("range", manual=True)
+    def cli(self, *extra):
         args = [
             sys.executable,
             "-ISB",
@@ -271,8 +450,42 @@ class RunnerTests(Fixture):
             self.sha,
             "--evidence",
             "Proof",
+            *extra,
         ]
-        child = subprocess.run(args, capture_output=True, timeout=20)
+        return subprocess.run(args, capture_output=True, timeout=20)
+
+    def test_cli_external(self):
+        self.prepare("cached", "local")
+        approved = self.external()
+        manifest = approved["external"]
+        (manifest.parent / "limit").write_bytes(b"10")
+        child = self.cli("--external", manifest, "--external-sha256", approved["external_sha256"])
+        self.assertEqual(child.returncode, 0, child.stderr)
+        result = json.loads(child.stdout)
+        self.assertEqual(result["external_sha256"], approved["external_sha256"])
+        self.assertEqual(self.review(result)["phase"], "HOLD")
+
+    def test_external_invalid_unicode_rejected_before_claim(self):
+        self.prepare("cached", "local")
+        approved = self.external()
+        manifest = approved["external"]
+        original = manifest.read_bytes()
+        for invalid in (rb"\ud800", rb"\udfff"):
+            raw = original.replace(b'"limit"', b'"' + invalid + b'"')
+            manifest.write_bytes(raw)
+            child = self.cli("--external", manifest, "--external-sha256", digest(raw))
+            self.assertEqual(child.returncode, 2)
+            self.assertIn("Invalid Unicode", json.loads(child.stderr)["error"])
+            with self.ws.connect() as db:
+                self.assertNotIn("dispatch", runner.load(db, "r")["tasks"]["cap"])
+            self.assertFalse(list(self.proof.iterdir()))
+        manifest.write_bytes(original)
+        (manifest.parent / "limit").write_bytes(b"10")
+        self.assertEqual(self.review(self.invoke(**approved))["phase"], "HOLD")
+
+    def test_cli_mixed_assignment(self):
+        self.prepare("range", manual=True)
+        child = self.cli()
         self.assertEqual(child.returncode, 1, child.stderr)
         result = json.loads(child.stdout)
         self.assertEqual(result["remaining"], ["manual"])

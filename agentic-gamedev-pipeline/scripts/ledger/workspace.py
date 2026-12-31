@@ -194,13 +194,20 @@ class Workspace:
     def path(self, rel):
         return self._checked_file(rel, exact=False)[0]
 
-    def read_digest(self, rel, *, receipt=False):
+    def read_digest(self, rel, *, receipt=False, limit=None):
         p, before = self._checked_file(rel, exact=True)
         h = hashlib.sha256()
         with p.open("rb") as stream:
-            if receipt:
-                raw = stream.read(1048577)
-                require(len(raw) <= 1048576, "Machine receipt too large")
+            if receipt or limit is not None:
+                # Check the object actually opened before returning any bytes.
+                info = os.fstat(stream.fileno())
+                require(os.path.samestat(info, before) and info.st_nlink == 1, "Input replaced")
+                if receipt:
+                    limit = 1048576
+                message = "Machine receipt too large" if receipt else "Snapshot exceeds 32 MiB"
+                require(info.st_size <= limit, message)
+                raw = stream.read(info.st_size + 1)
+                require(len(raw) == info.st_size, "Input changed during read")
                 h.update(raw)
             else:
                 raw = None

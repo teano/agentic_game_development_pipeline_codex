@@ -5,15 +5,19 @@ import os
 import sqlite3
 import unittest
 from contextlib import closing
+from unittest.mock import patch
 
 from ledger import operations
 from ledger.workspace import Workspace, digest, encode
+from test_decision import machine
 from test_work_ledger import Fixture
 
 
 class CurrentTests(Fixture):
     def plan(self, graph, areas=None):
         steps = []
+        self.graph = graph
+        self.snapshots = {}
         self.files = {}
         self.result = {}
         self.change = self.op["plan_update_step"]
@@ -54,7 +58,16 @@ class CurrentTests(Fixture):
         if action in ("review", "accept", "return"):
             params["observed"] = task["candidate"]
         if action == "accept":
-            params["trial"] = task["trial"]
+            source = f"Proof/{name}-raw.txt"
+            self.write(source, "counter reached 10")
+            params.update(
+                trial=task["trial"],
+                basis={source: digest(b"counter reached 10")},
+                proof_sha=self.queue("r", name)["items"][0]["proof_sha"],
+                reports=[machine("cap", 10, 10, source, trial=task["trial"])],
+            )
+        if action in ("submit", "retest") and self.graph[name]:
+            params["snapshot_sha"] = self.snapshots.get(name, "0" * 64)
         self.result[name] = self.change(
             "r",
             name + str(task["rev"]),
@@ -66,6 +79,11 @@ class CurrentTests(Fixture):
             note=action,
             **params,
         )
+
+        if action == "begin" and self.graph[name] and not self.result[name].get("unscoped"):
+            result = self.result[name]
+            snapshot = self.op["input_snapshot"]("r", name, result["rev"], result["generation"])
+            self.snapshots[name] = snapshot["snapshot_sha"]
 
     def reports(self, name, fail=False):
         task = self.result[name]
@@ -301,7 +319,18 @@ class CurrentTests(Fixture):
     def test_unscoped_ancestor_is_visible_in_deliveries_replays_and_new_work(self):
         self.plan({"a": [], "b": ["a"]}, {"a": []})
         self.finish("a")
-        self.act("b", "begin")
+        with self.assertRaisesRegex(ValueError, "unscoped prerequisite"):
+            self.act("b", "begin")
+        # A previous writer could start this task. Replay its historical receipt only.
+        from ledger.current import Audit
+
+        def former_policy(*args, **kwargs):
+            audit = Audit(*args, **kwargs)
+            audit.invalid_suppliers.clear()
+            return audit
+
+        with patch("ledger.workflow.Audit", former_policy):
+            self.act("b", "begin")
         self.assertEqual(self.result["b"]["unscoped"], ["a"])
         self.assertEqual(self.op["handoffs"]("r", "dev")["unscoped"], ["a"])
         self.assertEqual(self.op["evidence_summary"]("r", "b")["unscoped"], ["a"])
@@ -317,9 +346,10 @@ class CurrentTests(Fixture):
         self.assertEqual(deliveries["affected"], ["a", "b"])
         self.assertFalse(self.op["handoffs"]("r")["items"][-1]["current"])
         self.write("Game/a.py", "10")
-        self.act("b", "submit")
-        self.act("b", "review", reports=self.reports("b"))
-        self.act("b", "accept")
+        with self.assertRaisesRegex(ValueError, "Unscoped"):
+            self.op["input_snapshot"]("r", "b", 1, 1)
+        with self.assertRaisesRegex(ValueError, "unscoped prerequisite"):
+            self.act("b", "submit")
         queue = self.queue("r")
         self.assertEqual(queue["unscoped"], ["a"])
         self.assertEqual(queue["total"], 0)
@@ -404,6 +434,7 @@ class CurrentTests(Fixture):
         source = self.ws.store / "ledger.sqlite3"
         with closing(sqlite3.connect(source)) as db, db:
             db.execute("DROP TABLE integrity")
+            db.execute("DROP TABLE deliveries")
             db.execute("PRAGMA user_version=1")
             state = json.loads(db.execute("SELECT body FROM runs").fetchone()[0])
             event = json.loads(db.execute("SELECT body FROM events WHERE seq=3").fetchone()[0])

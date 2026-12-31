@@ -114,11 +114,7 @@ def build_plan(ws, approval, steps, plan="", plan_sha=""):
 
 
 def validate_open(ws, params):
-    from inspect import signature
-
-    signature(change).bind(ws, **params)
-    token(params["run"])
-    token(params["request_id"])
+    request_body(ws, params)
     require(params["role"] == "owner" and params["action"] == "open", "Only owner may open a run")
     build_plan(
         ws,
@@ -161,6 +157,8 @@ def card(state, name, audit, detail=False):
     row["goal"] = t["goal"]
     if t["phase"] == "HOLD":
         row["proof_sha"] = fingerprint(t["proof"])
+    elif "proof_sha" in t:
+        row["proof_sha"] = t["proof_sha"]
     audit.annotate(row)
     if detail:
         row["recovery"] = t.get("recovery", "")
@@ -331,9 +329,11 @@ def apply(
     basis,
     trial,
     proof_sha,
+    snapshot_sha,
 ):
     require(name in state["tasks"], "Unknown task")
     t = state["tasks"][name]
+    assignment.check_scope(t, ws.key)
     require((t["rev"], t["generation"]) == (rev, generation), "Stale revision or generation")
     audit = Audit(ws, state, summary, t["after"])
     require(audit.plan_current and not prerequisites(state, t), "Plan changed or task blocked")
@@ -342,6 +342,20 @@ def apply(
             f"Stale prerequisite {audit.stale[0]}, task blocked. Restore the accepted inputs "
             "and proof or recheck the affected work together in a new authorized run"
         )
+    require(
+        not audit.invalid_suppliers,
+        "Legacy or unscoped prerequisite, task blocked. Return scoped legacy work for retest "
+        "before use, otherwise recheck together in a new authorized run with declared areas",
+    )
+    if action in ("submit", "retest") and t["after"]:
+        from .snapshot import binding
+
+        require(
+            snapshot_sha == binding(ws, run, state, name),
+            "Dependent submission requires current input snapshot_sha",
+        )
+    else:
+        require(snapshot_sha is None, "Unexpected snapshot_sha without dependencies")
     phase = t["phase"]
     reviewed = assignment.reviewed(t) if action == "review" else {}
     assignment.guard(t, action, reports)
@@ -363,6 +377,7 @@ def apply(
             )
             t["generation"] += 1
         t.pop("basis", None)
+        t.pop("proof_sha", None)
         t.update(phase="REPAIR", note=short(note))
     elif action == "recover":
         require(role == "owner", "Only owner may replace a stopped participant")
@@ -405,13 +420,11 @@ def apply(
             elif statuses == {"PASS"}:
                 t["phase"] = "HOLD"
         elif action == "accept" and phase == "HOLD":
-            from .proof import confirm_manual
+            from .proof import confirm_decision
 
             require(trial and trial == t["trial"], "Owner must supply the current trial")
-            if basis is not None or proof_sha is not None:
-                require(proof_sha == fingerprint(t["proof"]), "Missing or stale proof_sha")
-            require(not legacy_hold(t), "Return for retest and new review of legacy proof")
-            confirmed = confirm_manual(t, reports)
+            require(not legacy_hold(t), "Return for retest with complete expected/actual evidence")
+            confirmed = confirm_decision(t, reports, basis, proof_sha)
             check_shared(state, t["files"])
             require(
                 t["candidate"] == observed
@@ -419,13 +432,11 @@ def apply(
                 and set(summary(ws, t).values()) == {"PASS"},
                 "Invalid candidate or stale proof",
             )
-            if basis is not None:
-                for path, sha in basis.items():
-                    require(
-                        ws.hash_file(path) == sha and ws.path(path).stat().st_size,
-                        f"Changed or empty decision basis: {path}",
-                    )
-                t["basis"] = basis
+            for path, sha in basis.items():
+                require(
+                    ws.hash_file(path) == sha and ws.path(path).stat().st_size,
+                    f"Changed or empty decision basis: {path}",
+                )
             t.update(phase="ACCEPTED", note=short(note))
         else:
             raise Rejected("Unsupported transition")
@@ -433,10 +444,10 @@ def apply(
     assignment.issue(ws, run, name, t, action, phase)
     state["seq"] += 1
     event = item(state, name)
-    if action == "accept" and basis is not None:
-        event["basis"] = basis
-    if action == "accept" and confirmed:
-        event["confirmed"] = confirmed
+    if action == "accept":
+        event.update(basis=basis, proof_sha=proof_sha, confirmed=confirmed)
+    if snapshot_sha is not None:
+        event["snapshot_sha"] = snapshot_sha
     event.update(seq=state["seq"], action=action, actor=role)
     if action == "recover":
         event["recovery"] = t["recovery"]
@@ -477,12 +488,13 @@ def change(
     trial=_MISSING,
     basis=_MISSING,
     proof_sha=_MISSING,
+    snapshot_sha=_MISSING,
 ):
     body = request_body(ws, {k: v for k, v in locals().items() if k != "ws"})
     with ExitStack() as stack:
         inputs = ws
         verify = None
-        if action == "accept":
+        if action != "open":
             from .batch import HeldInputs
 
             body = deepcopy(body)
@@ -525,6 +537,13 @@ def request_body(ws, params):
             del body[field]
         else:
             require(body["action"] == "accept", f"{field} is only valid for acceptance")
+    if body["snapshot_sha"] is _MISSING:
+        del body["snapshot_sha"]
+    else:
+        from .history import sha
+
+        require(body["action"] in ("submit", "retest"), "Unexpected snapshot_sha")
+        sha(body["snapshot_sha"])
     if "basis" in body:
         from .history import manifest
 
@@ -573,6 +592,7 @@ def write(
     basis=None,
     trial=None,
     proof_sha=None,
+    snapshot_sha=None,
 ):
     if action == "open":
         require(
@@ -582,7 +602,10 @@ def write(
         state = build_plan(ws, note, steps, plan, plan_sha)
         result = {"tasks": len(state["order"])}
     else:
+        from .delivery import verify_issued
+
         state = load(db, run)
+        verify_issued(ws, db, state, run, request_id, key)
         if action == "ack":
             row = db.execute(
                 "SELECT body,acked FROM events WHERE run=? AND seq=?", (run, event)
@@ -624,6 +647,7 @@ def write(
                 basis,
                 trial,
                 proof_sha,
+                snapshot_sha,
             )
     db.execute("INSERT OR REPLACE INTO runs VALUES(?,?)", (run, encode(state)))
     result.update(run=run, seq=state["seq"])
@@ -678,6 +702,7 @@ def evidence(ws, run, task, detail=False, offset=0, limit=20):
             current=audit.inputs[task],
             stale=task in audit.stale,
             affected=task in audit.affected,
+            legacy_acceptances=audit.legacy_acceptances,
             unscoped=audit.unscoped,
             blocked_by=audit.blocked[task],
             plan_current=audit.plan_current,

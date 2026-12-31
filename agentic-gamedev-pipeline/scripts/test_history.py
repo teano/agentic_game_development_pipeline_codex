@@ -105,6 +105,7 @@ class HistoryTests(unittest.TestCase):
     def legacy(self):
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("DROP TABLE IF EXISTS integrity")
+            db.execute("DROP TABLE deliveries")
             db.execute("PRAGMA user_version=1")
 
     def test_legacy_replay_checks_types_receipts_and_delivery_lifetime(self):
@@ -152,7 +153,7 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(before, self.db.read_bytes())
         self.change("r", "next", "owner", "recover", "t", 2, 2, note="stopped")
         with closing(sqlite3.connect(self.db)) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             validate_history(db)
         self.assertTrue(self.change("r", "write", "dev", "begin", "t")["replay"])
 
@@ -188,11 +189,12 @@ class HistoryTests(unittest.TestCase):
         ws = Workspace(self.root, target, migrate=True, legacy_dir=self.cache)
         self.assertEqual(source.read_bytes(), original)
         with ws.connect() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             validate_history(db)
 
     def make_v2(self):
         with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("DROP TABLE deliveries")
             db.execute("PRAGMA user_version=2")
             db.execute("UPDATE integrity SET digest=?", (checksum(db, 2),))
 
@@ -205,7 +207,7 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(self.db.read_bytes(), before)
         self.change("r", "next", "owner", "recover", "t", 2, 2, note="new writer")
         with closing(sqlite3.connect(self.db)) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
             validate_history(db)
 
     def test_import_v2_rejects_replaced_request_hash(self):
@@ -224,6 +226,8 @@ class HistoryTests(unittest.TestCase):
             "DELETE FROM integrity",
             "PRAGMA user_version=1",
             "PRAGMA user_version=2",
+            "PRAGMA user_version=3",
+            "DROP TABLE deliveries",
         ]:
             with self.subTest(sql=sql):
                 self.db.write_bytes(original)

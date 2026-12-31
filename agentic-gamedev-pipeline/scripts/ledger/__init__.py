@@ -2,9 +2,17 @@
 
 from functools import partial
 
-from . import batch, inspection, workflow
+from . import batch, brief, delivery, inspection, reads, snapshot, workflow
+
 
 OPERATIONS = {
+    "read_batch": reads.read_batch,
+    "decision_brief": brief.decision_brief,
+    "record_decisions": brief.record_decisions,
+    "input_snapshot": snapshot.input_snapshot,
+    "prepare_delivery": delivery.prepare_delivery,
+    "reconcile_delivery": delivery.reconcile_delivery,
+    "resume_delivery": delivery.resume_delivery,
     "inspect_tasks": inspection.inspect_tasks,
     "role_inbox": inspection.role_inbox,
     "reconcile_requests": inspection.reconcile_requests,

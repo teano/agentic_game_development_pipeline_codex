@@ -14,6 +14,7 @@ from unittest.mock import patch
 from ledger import history, workflow
 from ledger.batch import batch_update, dispatch_batch
 from ledger.workspace import Rejected, Workspace, digest
+from test_decision import machine
 from test_work_ledger import Fixture
 
 
@@ -23,7 +24,11 @@ class BatchTests(Fixture):
         self.change = self.op["plan_update_step"]
         self.paths = ["Docs/plan.md", "Docs/decision.md", "A/file", "QA/A.json"]
         self.write("Docs/decision.md", "approved")
-        self.basis = {"Docs/decision.md": digest(b"approved")}
+        self.write("QA/actual.txt", "all expected, all true")
+        self.basis = {
+            "Docs/decision.md": digest(b"approved"),
+            "QA/actual.txt": digest(b"all expected, all true"),
+        }
 
     def plan(self, names="AB", after=None):
         steps = []
@@ -84,6 +89,8 @@ class BatchTests(Fixture):
                         id="case",
                         completed=True,
                         total=1,
+                        expected=True,
+                        actual=True,
                         failed=0,
                         trial=task["trial"],
                         candidate=task["candidate"],
@@ -103,6 +110,7 @@ class BatchTests(Fixture):
                     observed=task["candidate"],
                     trial=task["trial"],
                     basis=self.basis,
+                    reports=[machine("case", True, True, *self.basis, trial=task["trial"])],
                 )
             )
         for row in self.send(reviews):
@@ -154,6 +162,8 @@ class BatchTests(Fixture):
                     id="case",
                     completed=True,
                     total=1,
+                    expected=True,
+                    actual=True,
                     failed=0,
                     trial=submit["trial"],
                     candidate=submit["candidate"],
@@ -180,6 +190,7 @@ class BatchTests(Fixture):
             basis=self.basis,
             proof_sha=self.op["plan_get_active"]("r", "A")["items"][0]["proof_sha"],
         )
+        a["reports"] = [machine("case", True, True, *self.basis, trial=submit["trial"])]
         b, c = self.command("B"), self.command("C")
         self.assertIn("independent", self.send([a, b])[1]["error"])
         self.write("Docs/decision.md", "withdrawn")
@@ -195,7 +206,7 @@ class BatchTests(Fixture):
         items[2]["observed"] = "wrong"
         self.write("D/file", "wrong")
         self.write("QA/E.json", "{}")
-        items[5]["basis"] = {"Docs/decision.md": digest(b"another")}
+        items[5]["basis"] = {**self.basis, "Docs/decision.md": digest(b"another")}
         items[6]["role"] = "qa"
         rows = self.send(items)
         self.assertEqual([r["request_id"] for r in rows if "result" in r], ["Haccept"])
@@ -236,6 +247,10 @@ class BatchTests(Fixture):
             proof_sha=self.op["plan_get_active"]("r", "A")["items"][0]["proof_sha"],
         )
         self.assertIn("independent", self.send([accept])[0]["error"])
+        accept["basis"] = {
+            "QA/A.txt": digest(b"expected"),
+            "Docs/decision.md": digest(b"approved"),
+        }
         accept["reports"] = [
             dict(
                 id="case",
@@ -243,6 +258,7 @@ class BatchTests(Fixture):
                 actual="expected",
                 files={"QA/A.txt": digest(b"expected")},
                 source="QA/A.txt line 1",
+                sources=list(accept["basis"]),
                 reviewer="qa-2",
             )
         ]
@@ -290,7 +306,6 @@ class BatchTests(Fixture):
 
     def test_single_accept_lock_survives_until_commit(self):
         a, b = self.decisions()
-        del a["basis"]
         real = sqlite3.connect
         calls = []
         test = self
@@ -350,6 +365,8 @@ class BatchTests(Fixture):
                         id="case",
                         completed=True,
                         total=count,
+                        expected=[True] * count if count > 1 else True,
+                        actual=[True] * count if count > 1 else True,
                         failed=0,
                         trial=submit["trial"],
                         candidate=submit["candidate"],
@@ -378,6 +395,7 @@ class BatchTests(Fixture):
             trial=before["trial"],
             basis=self.basis,
             proof_sha=before["proof_sha"],
+            reports=[machine("case", [True] * 12, [True] * 12, *self.basis, trial=before["trial"])],
         )
         self.assertEqual(self.send([decision])[0]["result"]["phase"], "ACCEPTED")
         path.write_bytes(checkpoint)
@@ -391,7 +409,7 @@ class BatchTests(Fixture):
         from ledger.workspace import fingerprint
 
         a = self.decisions("A")[0]
-        for field in ("basis", "trial", "proof_sha"):
+        for field in ("basis", "trial", "proof_sha", "reports"):
             del a[field]
         with self.assertRaisesRegex(ValueError, "trial"):
             self.change(**a)

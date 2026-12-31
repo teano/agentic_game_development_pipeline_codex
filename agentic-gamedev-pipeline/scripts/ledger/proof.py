@@ -1,6 +1,6 @@
-"""Check facts in a receipt. Manual verdicts require an independent source review."""
+"""Check facts in a receipt. Acceptance requires independent source review."""
 
-from .workspace import encode, require
+from .workspace import encode, fingerprint, require
 
 COUNTS = {"total", "failed"}
 PAIR = {"expected", "actual"}
@@ -86,36 +86,113 @@ def validate_record(proof):
         require(set(proof) == base, "Unexpected review fields")
 
 
-def confirm_manual(t, reports):
-    """Owner records the independent findings, pinned to this trial and evidence."""
-    from .workflow import short, token
+def facts_sha(expected, actual, cases=None, *, trial, check):
+    """Fingerprint independently read, ordered facts in the receipt's scalar/list format."""
+    from .history import sha
+    from .workflow import token
 
-    pending = {k: p for k, p in t["proof"].items() if "manual" in p and p["status"] == "PASS"}
-    if reports is None and not pending:
-        return {}
+    sha(trial)
+    total = len(expected) if isinstance(expected, list) else 1
+    facts = dict(id=token(check), trial=trial, total=total, expected=expected, actual=actual)
+    require(total > 0, "Empty set of facts")
+    mismatches(facts, total)
+    if cases is not None:
+        require(
+            isinstance(cases, list)
+            and len(cases) == total
+            and len({token(case) for case in cases}) == total,
+            "Expected one unique case ID per result",
+        )
+        facts["cases"] = cases
+    return fingerprint(facts)
+
+
+def confirm_decision(t, reports, basis, proof_sha):
+    """Check all independent findings against the unmodified HOLD record."""
+    require(proof_sha == fingerprint(t["proof"]), "Missing or stale proof_sha")
+    require(basis, "Missing decision basis")
+    receipts = {
+        sha
+        for proof in t["proof"].values()
+        if "machine" in proof
+        for sha in proof["files"].values()
+    }
+    require(
+        not receipts.intersection(basis.values()), "Machine receipt is not independent evidence"
+    )
+    require(not t["files"].keys() & basis.keys(), "Candidate is not independent evidence")
+    confirmed = _confirm(t, reports, t["checks"], basis)
+    t.update(basis=basis, proof_sha=proof_sha)
+    return confirmed
+
+
+def confirm_legacy(t, reports):
+    """Only historical acceptances could omit independent machine findings and sources."""
+    pending = {k for k, p in t["proof"].items() if "manual" in p and p["status"] == "PASS"}
+    return _confirm(t, reports, pending, None)
+
+
+def _confirm(t, reports, pending, basis):
+    from .workflow import listed, short, token
+
     require(
         isinstance(reports, list) and len(reports) == len(pending),
-        "Record one independent source review per manual PASS in accept reports",
+        "Record one independent source review per check",
     )
     confirmed = {}
+    used = set()
     for entry in reports:
-        require(
-            isinstance(entry, dict)
-            and set(entry) == {"id", "trial", "files", "actual", "source", "reviewer"},
-            "Expected check id, trial, evidence hashes, actual, source and independent reviewer",
-        )
+        fields = {"id", "reviewer", "source"}
+        require(isinstance(entry, dict) and fields <= entry.keys(), "Missing independent source")
         key = token(entry["id"])
-        require(key in pending and key not in confirmed, "Unknown or duplicate manual confirmation")
-        proof = pending[key]
+        require(key in pending and key not in confirmed, "Unknown or duplicate confirmation")
+        proof = t["proof"][key]
         require(
-            entry["trial"] == t["trial"]
-            and entry["files"] == proof["files"]
-            and encode(entry["actual"]) == encode(proof["manual"]["actual"])
-            and short(entry["reviewer"]).casefold() not in ("owner", "dev")
-            and short(entry["source"]),
-            "Independent review missing or disagrees with the trial, evidence or actual result",
+            short(entry["reviewer"]).casefold() not in ("owner", "dev") and short(entry["source"]),
+            "Expected independent reviewer and source",
         )
+        if basis is not None:
+            fields.add("sources")
+            sources = listed(entry.get("sources"))
+            require(
+                all(isinstance(p, str) and p in basis for p in sources)
+                and len(set(sources)) == len(sources),
+                "Use unique paths from the decision basis for each check",
+            )
+            used.update(sources)
+            if "manual" in proof:
+                require(
+                    proof["files"].keys() <= set(sources)
+                    and all(basis[p] == sha for p, sha in proof["files"].items()),
+                    "Include every reviewed primary file in the decision basis",
+                )
+        if "machine" in proof:
+            facts = proof["machine"]
+            require(PAIR <= facts.keys(), "Return for retest with per-case facts")
+            require(
+                set(entry) == fields | {"facts_sha"}
+                and entry["facts_sha"]
+                == facts_sha(
+                    facts["expected"],
+                    facts["actual"],
+                    facts.get("cases"),
+                    trial=t["trial"],
+                    check=key,
+                ),
+                "Independent review missing or disagrees with machine facts",
+            )
+        else:
+            require(
+                "manual" in proof
+                and set(entry) == fields | {"trial", "files", "actual"}
+                and entry["trial"] == t["trial"]
+                and entry["files"] == proof["files"]
+                and encode(entry["actual"]) == encode(proof["manual"]["actual"]),
+                "Independent review missing or disagrees with the trial, evidence or actual result",
+            )
         confirmed[key] = {k: v for k, v in entry.items() if k != "id"}
+    if basis is not None:
+        require(used == basis.keys(), "Assign every decision basis file to a check")
     for key, finding in confirmed.items():
-        pending[key]["confirmed"] = finding
+        t["proof"][key]["confirmed"] = finding
     return confirmed

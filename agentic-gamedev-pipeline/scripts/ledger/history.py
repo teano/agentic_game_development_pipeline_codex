@@ -7,7 +7,7 @@ import re
 
 from . import assignment
 from .current import unscoped
-from .proof import confirm_manual, validate_record
+from .proof import confirm_decision, confirm_legacy, validate_record
 from .workflow import build_plan, item, short, token, unique_fields
 from .workspace import encode, fingerprint, normalize, require
 
@@ -15,7 +15,8 @@ from .workspace import encode, fingerprint, normalize, require
 # original request hashes which cannot be reconstructed from event summaries.
 # Schema 3 fences older writers and binds the version to the integrity marker.
 # This detects damage, not deliberate rewriting by someone with database access.
-VERSION = 3
+# Version 4 covers stored delivery originals, exact decisions and dependency snapshots.
+VERSION = 4
 TABLES = (
     ("runs", "id,body", "id"),
     ("requests", "run,id,hash,result", "run,id"),
@@ -23,11 +24,30 @@ TABLES = (
 )
 
 
+def tables(version):
+    if version < 4:
+        return TABLES
+    return TABLES + (("deliveries", "run,id,hash,body", "run,id,hash"),)
+
+
+def create_deliveries(db):
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS deliveries("
+        "run TEXT,id TEXT,hash TEXT,body TEXT,PRIMARY KEY(run,id,hash))"
+    )
+
+
+def upgrade(db):
+    """Prepare a verified, writable transaction. seal() publishes the version on commit."""
+    if db.execute("PRAGMA user_version").fetchone()[0] < 4:
+        create_deliveries(db)
+
+
 def checksum(db, version=VERSION):
     result = hashlib.sha256()
     if version >= 3:
-        result.update(b"ledger-v3")
-    for table, columns, key in TABLES:
+        result.update(f"ledger-v{version}".encode())
+    for table, columns, key in tables(version):
         result.update(table.encode())
         for row in db.execute(f"SELECT {columns} FROM {table} ORDER BY {key}"):
             result.update(encode(tuple(row)).encode())
@@ -40,6 +60,7 @@ def seal(db, version):
     else:
         db.execute("DELETE FROM integrity")
     if version != VERSION:
+        create_deliveries(db)
         db.execute(f"PRAGMA user_version={VERSION}")
     digest = checksum(db)
     db.execute("INSERT INTO integrity VALUES(?)", (digest,))
@@ -53,13 +74,20 @@ def verify_checksum(db, expected):
 
 def schema_version(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    require(version in (1, 2, VERSION), "Unsupported store schema")
+    require(version in (1, 2, 3, VERSION), "Unsupported store schema")
     marker = db.execute("SELECT type,rootpage FROM sqlite_master WHERE name='integrity'").fetchone()
     require(
         marker is None if version == 1 else marker and marker[0] == "table" and marker[1] > 0,
         "Inconsistent ledger version",
     )
+    require(has_deliveries(db) == (version >= 4), "Inconsistent delivery schema")
     return version
+
+
+def has_deliveries(db):
+    row = db.execute("SELECT type,rootpage FROM sqlite_master WHERE name='deliveries'").fetchone()
+    require(not row or row[0] == "table" and row[1] > 0, "Invalid delivery table")
+    return bool(row)
 
 
 def verify(db, *, replay_all=False):
@@ -147,8 +175,21 @@ def replay(history, run, name, event, saved):
     require(t["phase"] in allowed, "Invalid transition")
     require(all(tasks[k]["phase"] == "ACCEPTED" for k in t["after"]), "Blocked task")
     extra = {}
+    if action in ("submit", "retest") and any("proof_sha" in tasks[k] for k in t["after"]):
+        require("snapshot_sha" in event, "Missing historical input snapshot")
+    if "snapshot_sha" in event:
+        from .snapshot import binding
+
+        require(
+            action in ("submit", "retest")
+            and t["after"]
+            and event["snapshot_sha"] == binding(None, run, history, name),
+            "Wrong historical input snapshot",
+        )
+        extra["snapshot_sha"] = event["snapshot_sha"]
     if action == "return":
         t.pop("basis", None)
+        t.pop("proof_sha", None)
     if action == "return" and t["phase"] == "ACCEPTED":
         require(
             all(
@@ -187,7 +228,11 @@ def replay(history, run, name, event, saved):
             extra["basis"] = t["basis"] = manifest(event["basis"])
             require(t["basis"], "Missing decision basis")
         reports = [dict(id=k, **v) for k, v in event.get("confirmed", {}).items()]
-        confirmed = confirm_manual(t, reports)
+        if "proof_sha" in event:
+            extra["proof_sha"] = event["proof_sha"]
+            confirmed = confirm_decision(t, reports, t.get("basis"), event["proof_sha"])
+        else:
+            confirmed = confirm_legacy(t, reports)
         if confirmed:
             extra["confirmed"] = confirmed
     t.update(phase=phase, rev=t["rev"] + 1)
@@ -208,7 +253,7 @@ def replay(history, run, name, event, saved):
     return dict(result, run=run, seq=history["seq"])
 
 
-def check_run(db, run, body):
+def check_run(db, run, body, scope=None):
     state = record(body)
     tasks = state["tasks"]
     steps = [
@@ -226,6 +271,7 @@ def check_run(db, run, body):
     history["plan"] = manifest(state["plan"])
     require(len(history["plan"]) <= 1, "Invalid plan")
     for name in history["order"]:
+        assignment.check_scope(tasks[name], scope)
         if "baseline" in tasks[name]:
             baseline = tasks[name]["baseline"]
             require(
@@ -286,7 +332,7 @@ def check_run(db, run, body):
     require(not expected and not acknowledgments, "Incomplete request history")
 
 
-def replay_history(db):
+def replay_history(db, *, scope=None):
     for table in ("requests", "events"):
         orphan = db.execute(
             f"SELECT 1 FROM {table} LEFT JOIN runs ON runs.id={table}.run WHERE runs.id IS NULL LIMIT 1"
@@ -294,7 +340,13 @@ def replay_history(db):
         require(not orphan, "Unknown run in history")
     try:
         for run, body in db.execute("SELECT id,body FROM runs"):
-            check_run(db, token(run), body)
+            check_run(db, token(run), body, scope)
+        if has_deliveries(db):
+            for row in db.execute("SELECT run,id,hash,body FROM deliveries"):
+                from .delivery import replay_delivery
+
+                packet = replay_delivery(*row)
+                assignment.check_scope(packet, scope)
     except (KeyError, TypeError, RecursionError, ValueError, AttributeError) as err:
         raise ValueError("Invalid or inconsistent ledger history") from err
 

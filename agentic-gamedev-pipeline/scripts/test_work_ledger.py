@@ -17,6 +17,7 @@ SCRIPT = BUNDLE / "work_ledger.py"
 sys.path.insert(0, str(BUNDLE))
 from ledger import operations
 from ledger.workspace import Workspace, digest
+from ledger.proof import facts_sha
 
 
 class Fixture(unittest.TestCase):
@@ -80,6 +81,7 @@ class LedgerTests(Fixture):
                 id=c,
                 reviewer="qa2",
                 source="proof/result.txt line 1",
+                sources=["proof/result.txt"],
                 trial=trial,
                 files={"proof/result.txt": digest(b"Observed transitions")},
                 actual="Observed transitions",
@@ -116,6 +118,8 @@ class LedgerTests(Fixture):
                 note="review",
                 observed="old",
                 trial=self.active("run", "one")["items"][0]["trial"],
+                proof_sha=self.active("run", "one")["items"][0]["proof_sha"],
+                basis={"proof/result.txt": digest(b"Observed transitions")},
                 reports=self.confirmations(),
             )
         self.change(
@@ -128,6 +132,8 @@ class LedgerTests(Fixture):
             note="review",
             observed=rev,
             trial=self.active("run", "one")["items"][0]["trial"],
+            proof_sha=self.active("run", "one")["items"][0]["proof_sha"],
+            basis={"proof/result.txt": digest(b"Observed transitions")},
             reports=self.confirmations(),
         )
         self.assertEqual(self.active("run")["items"][0]["task"], "two")
@@ -171,6 +177,7 @@ class LedgerTests(Fixture):
 
     def test_controlled_retest_and_receipts(self):
         v = self.submit()
+        self.write("proof/original.txt", "all ten matched")
         self.reports[0] = dict(id="A", status="PASS", automated=True, files=["proof/status.json"])
         for n, bad in enumerate(
             [{"completed": False}, {"total": 0}, {"failed": 1}, {"candidate": "wrong"}, {}]
@@ -182,6 +189,8 @@ class LedgerTests(Fixture):
                 completed=True,
                 total=10,
                 failed=0,
+                expected=[True] * 10,
+                actual=[True] * 10,
             )
             payload.update(bad)
             self.write("proof/status.json", json.dumps(payload))
@@ -217,7 +226,23 @@ class LedgerTests(Fixture):
                 note="ready",
                 observed=v,
                 trial=self.active("run", "one")["items"][0]["trial"],
-                reports=self.confirmations()[1:],
+                proof_sha=self.active("run", "one")["items"][0]["proof_sha"],
+                basis={
+                    "proof/result.txt": digest(b"Observed transitions"),
+                    "proof/original.txt": digest(b"all ten matched"),
+                },
+                reports=[
+                    dict(
+                        id="A",
+                        reviewer="qa-reader",
+                        source="all ten rows",
+                        sources=["proof/original.txt"],
+                        facts_sha=facts_sha(
+                            [True] * 10, [True] * 10, trial=payload["trial"], check="A"
+                        ),
+                    ),
+                    self.confirmations()[1],
+                ],
             )
         self.change(
             "run", "return", "owner", "return", "one", 3, note="test needs repair", observed=v
@@ -354,6 +379,8 @@ os._exit(80)
             observed=v,
             note="reviewed",
             trial=self.active("run", "one")["items"][0]["trial"],
+            proof_sha=self.active("run", "one")["items"][0]["proof_sha"],
+            basis={"proof/result.txt": digest(b"Observed transitions")},
             reports=self.confirmations(),
         )
         self.write("proof/result.txt", "other")
@@ -530,7 +557,15 @@ class CliStorageTests(unittest.TestCase):
 
     def test_invalid_first_open_preserves_import_and_huge_page_fails_cleanly(self):
         self.legacy()
-        for invalid in [dict(role="qa"), dict(steps=[]), dict(plan="Game/Box.cs", plan_sha="bad")]:
+        for invalid in [
+            dict(role="qa"),
+            dict(steps=[]),
+            dict(plan="Game/Box.cs", plan_sha="bad"),
+            dict(snapshot_sha="0" * 64),
+            dict(basis={}),
+            dict(trial="0" * 64),
+            dict(proof_sha="0" * 64),
+        ]:
             self.cli("plan_update_step", dict(self.start, **invalid), error=True)
             self.assertFalse(self.base.exists())
         self.cli("import-legacy")
@@ -645,7 +680,7 @@ class CliStorageTests(unittest.TestCase):
         self.cli("import-legacy", {}, "--include", "Game", error=True)
         self.assertFalse(list(self.base.rglob("*.sqlite3")))
         self.assertEqual(self.cli("import-legacy"), {"runs": 1, "requests": 2, "events": 1})
-        expected = {"runs", "requests", "events"}
+        expected = {"runs", "requests", "events", "deliveries"}
         ws = Workspace(self.root)
         with ws.connect() as db, closing(sqlite3.connect(source)) as old:
             names = db.execute("SELECT name FROM sqlite_master WHERE type='table'")
@@ -716,6 +751,7 @@ class CliStorageTests(unittest.TestCase):
             observed=version,
             reports=reports,
         )
+        proof_sha = operations(ws)["plan_get_active"]("team", "step")["items"][0]["proof_sha"]
         confirmations = [
             dict(
                 id="verify",
@@ -723,6 +759,7 @@ class CliStorageTests(unittest.TestCase):
                 reviewer="qa2",
                 files={"result.txt": digest(b"observed")},
                 source="result.txt line 1",
+                sources=["result.txt"],
                 actual="observed",
             )
         ]
@@ -738,6 +775,8 @@ class CliStorageTests(unittest.TestCase):
                 note="approved",
                 observed=version,
                 trial=fresh["trial"],
+                basis={"result.txt": digest(b"observed")},
+                proof_sha=proof_sha,
                 reports=confirmations,
             )
         confirmations[0]["trial"] = fresh["trial"]
@@ -752,6 +791,8 @@ class CliStorageTests(unittest.TestCase):
             note="approved",
             observed=version,
             trial=fresh["trial"],
+            basis={"result.txt": digest(b"observed")},
+            proof_sha=proof_sha,
             reports=confirmations,
         )
         (ws.store / "ledger.sqlite3").rename(ws.store / "pipeline.sqlite3")

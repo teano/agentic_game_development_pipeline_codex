@@ -74,10 +74,10 @@ class HeldInputs:
     def hash_file(self, rel):
         return self.read_digest(rel)[0]
 
-    def read_digest(self, rel, *, receipt=False):
+    def read_digest(self, rel, *, receipt=False, **options):
         if rel not in self.files:
             self.stack.enter_context(_hold(self.ws.path(rel)))
-        sha, raw = self.ws.read_digest(rel, receipt=receipt)
+        sha, raw = self.ws.read_digest(rel, receipt=receipt, **options)
         require(self.files.setdefault(rel, sha) == sha, f"Input changed during batch: {rel}")
         return sha, raw
 

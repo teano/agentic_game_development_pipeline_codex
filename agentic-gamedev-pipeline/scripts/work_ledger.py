@@ -32,7 +32,7 @@ def main(argv=None):
     cli.add_argument(
         "--legacy-dir", type=Path, help="Absolute previous storage root (import-legacy only)"
     )
-    cli.add_argument("operation", choices=[*OPERATIONS, "import-legacy", "dispatch"])
+    cli.add_argument("operation", choices=[*OPERATIONS, "import-legacy", "dispatch", "facts_sha"])
     cli.add_argument("--params", default="{}", help="UTF-8 JSON object or '-' for stdin")
     args = cli.parse_args(argv)
     for stream in (sys.stdin, sys.stdout, sys.stderr):
@@ -54,6 +54,12 @@ def main(argv=None):
             if key in params:
                 n = params[key]
                 require(type(n) is int and 0 <= n < 2**63, f"Invalid nonnegative int64: {key}")
+        if args.operation == "facts_sha":
+            from ledger.proof import facts_sha
+
+            require(args.legacy_dir is None, "--legacy-dir requires import-legacy")
+            print(encode({"facts_sha": facts_sha(**params)}))
+            return 0
         migrate = args.operation == "import-legacy"
         opening = args.operation == "plan_update_step" and params.get("action") == "open"
         require(migrate or args.legacy_dir is None, "--legacy-dir requires import-legacy")
@@ -73,6 +79,10 @@ def main(argv=None):
                     table: db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                     for table in ("runs", "requests", "events")
                 }
+        elif args.operation == "batch_update":
+            from ledger.delivery import saved_batch
+
+            result = saved_batch(ws, **params)
         else:
             result = operations(ws)[args.operation](**params)
         print(encode(result))

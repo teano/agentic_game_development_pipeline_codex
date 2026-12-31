@@ -1,12 +1,15 @@
 """Regression cases for the C43 counter, machine observations and historical PASS."""
 
 import json
+import shutil
 import sqlite3
 import unittest
 from contextlib import closing
 
 from ledger.history import validate_history
-from ledger.workspace import digest, encode
+from ledger import operations
+from ledger.workspace import Workspace, digest, encode
+from test_decision import machine
 from test_work_ledger import Fixture
 
 
@@ -56,6 +59,7 @@ class ProofTests(Fixture):
             actual=10,
             files={"result.txt": digest(b"Actual count 10")},
             source="result.txt L1",
+            sources=["result.txt"],
         )
 
     def review(self, report):
@@ -72,6 +76,13 @@ class ProofTests(Fixture):
         )
 
     def accept(self, reports=None):
+        card = self.op["plan_get_active"]("run", "counter")["items"][0]
+        if (self.root / "result.txt").exists():
+            basis = {"result.txt": digest((self.root / "result.txt").read_bytes())}
+        else:
+            self.write("original.txt", "counter reached 10")
+            basis = {"original.txt": digest(b"counter reached 10")}
+            reports = [machine("cap", 10, 10, "original.txt", trial=self.trial)]
         return self.update(
             "run",
             "a",
@@ -83,10 +94,49 @@ class ProofTests(Fixture):
             trial=self.trial,
             observed=self.candidate,
             reports=reports,
+            basis=basis,
+            proof_sha=card["proof_sha"],
         )
 
     def status(self, detail=False):
         return self.op["evidence_summary"]("run", "counter", detail)["checks"]["cap"]
+
+    def test_copied_checkout_cannot_import_or_use_manual_hold_and_acceptance(self):
+        self.prepare()
+        self.write("result.txt", "Actual count 10")
+        self.review(self.manual)
+        card = self.op["plan_get_active"]("run", "counter")["items"][0]
+        for phase in ("HOLD", "ACCEPTED"):
+            if phase == "ACCEPTED":
+                self.accept([self.finding])
+            copy = self.temp / phase
+            shutil.copytree(self.root, copy)
+            other = Workspace(copy, self.cache)
+            source = self.ws.store / "ledger.sqlite3"
+            shutil.copyfile(source, other.store / "pipeline.sqlite3")
+            with self.assertRaises(ValueError):
+                Workspace(copy, self.temp / "import", migrate=True, legacy_dir=self.cache)
+            # Directly placing the closed database in a different checkout is unsafe too.
+            shutil.copyfile(source, other.store / "ledger.sqlite3")
+            ops = operations(other)
+            with self.assertRaisesRegex(ValueError, "Different assignment checkout"):
+                ops["plan_get_active"]("run")
+            if phase == "HOLD":
+                with self.assertRaisesRegex(ValueError, "Different assignment checkout"):
+                    ops["plan_update_step"](
+                        "run",
+                        "a",
+                        "owner",
+                        "accept",
+                        "counter",
+                        3,
+                        note="decision",
+                        observed=self.candidate,
+                        trial=self.trial,
+                        reports=[self.finding],
+                        proof_sha=card["proof_sha"],
+                        basis=self.finding["files"],
+                    )
 
     def test_false_manual_pass_at_eleven(self):
         self.prepare(broken=True)
@@ -211,13 +261,15 @@ class ProofTests(Fixture):
         self.write("result.json", json.dumps(dict(multi, failed=1)))
         self.assertEqual(self.review(dict(self.report, status="FAIL"))["phase"], "REPAIR")
 
-    def test_aggregate_receipts_need_no_repeated_data(self):
+    def test_aggregate_receipts_are_visible_but_insufficient_for_acceptance(self):
         self.prepare()
         aggregate = {k: v for k, v in self.receipt.items() if k not in ("expected", "actual")}
         self.write("result.json", json.dumps(dict(aggregate, total=1000)))
         self.review(self.report)
         self.assertEqual(self.status(True)["machine"], {"total": 1000, "failed": 0})
-        self.assertEqual(self.accept()["phase"], "ACCEPTED")
+        with self.assertRaisesRegex(ValueError, "Return for retest"):
+            self.accept()
+        self.assertFalse(self.op["plan_get_active"]("run")["ready"])
 
     def test_legacy_machine_proof_keeps_history_without_current_trust(self):
         self.prepare()
@@ -237,6 +289,7 @@ class ProofTests(Fixture):
         # Restore the old, unstructured observation in both historical records.
         with closing(sqlite3.connect(self.ws.store / "ledger.sqlite3")) as db, db:
             db.execute("DROP TABLE integrity")
+            db.execute("DROP TABLE deliveries")
             db.execute("PRAGMA user_version=1")
             state = json.loads(db.execute("SELECT body FROM runs").fetchone()[0])
             event = json.loads(db.execute("SELECT body FROM events WHERE seq=3").fetchone()[0])
@@ -248,6 +301,8 @@ class ProofTests(Fixture):
                 record["observation"] = text
             acceptance = json.loads(db.execute("SELECT body FROM events WHERE seq=4").fetchone()[0])
             acceptance.pop("confirmed", None)
+            for record in (acceptance, task):
+                del record["basis"], record["proof_sha"]
             db.execute("UPDATE events SET body=? WHERE seq=4", (encode(acceptance),))
             db.execute("UPDATE runs SET body=?", (encode(state),))
             db.execute("UPDATE events SET body=? WHERE seq=3", (encode(event),))

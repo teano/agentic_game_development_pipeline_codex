@@ -16,6 +16,8 @@ For the remaining risks choose the least costly method that can actually disting
 
 Before scaling a new or unreliable method, test the observer against a working example, a plausible violation and missing evidence. Check expectations against the initial state. Before scaling live checks, [verify the trigger](#verify-the-trigger) and input delivery to the product. Reject the violation for the intended reason. Leave the missing observation open. Reuse [qualified tooling](engineering-profiles.md#test-infrastructure) under equivalent conditions. For shared setup problems use the [test infrastructure profile](engineering-profiles.md#test-infrastructure).
 
+On every start, including a clean launch, validate mutable external data against an independent source or a previously approved content digest. A matching cache key alone is insufficient. Block affected checks on disagreement, preserve the wrong value for diagnosis, restore only authorized state and rerun clean on a current assignment. Never turn a skipped case into a pass.
+
 Bound concurrency by peak memory, processes, shared runtime, disk and agent slots. Limit expensive diagnostics, time and output. For large binaries use equality or fingerprints for identity. For visual properties compare decoded regions under matching conditions. Report compact measurements and evidence paths. Avoid assertion libraries that expand binary mismatches into large text diffs. If a resource limit is hit, preserve evidence and outstanding cases, reconcile jobs and retry smaller isolated batches without dropping coverage.
 
 For costly or recurring work use the first representative run to separate setup, calls across process or tool boundaries, execution, evidence capture and restoration. Count expensive operations inside scripts. Optimize the dominant cost before cutting optional cases. Compare equivalent coverage including setup and expected repeats. Prefer a direct check for a one-off when building and qualifying a runner would cost more.
@@ -44,6 +46,12 @@ When a changed path depends on initialization, storage or an external result, in
 ### Protect user data
 
 Before an action that can change state, including startup, identify the effective profile, write destinations, pending saves and external effects. Use disposable data and isolate writes from real local and remote records. Enforce separation at the write boundary where available. After selecting a copy, reconnecting or switching targets, confirm the effective destination from independent runtime state or a verified write barrier before allowing input. A successful selection command proves only that the request was accepted. Never queue a potentially writing action behind setup unless it stops on failed verification. If startup itself can write, establish protection before launching. A backup or matching local hash cannot prevent an external write. Keep protection through retries, the last normal entry and cleanup. If isolation is uncertain, skip the unsafe action, report the gap and continue safe checks.
+
+### Protect the next QA decision
+
+When QA gates a repair, release or the next dependent task, QA Lead identifies the blocking check and its resource needs directly to the engineering coordinator. Protect required prerequisites and capacity already needed for a ready mandatory repair. Give the blocking check the next free compatible slot after those commitments. With only one slot, finish the prerequisite or ready mandatory repair first, then release the slot directly to QA. Defer unrelated indexing, speculative runs and heavy diagnostics on that bottleneck. Do not interrupt an active owner or bypass a required prerequisite. If a map lookup is needed to choose the check, run that bounded query first.
+
+Overlap independent QA and navigation when both results are needed and capacity allows. Use measured time to both results and delay to the blocking check. On contention, reduce background work first. Resume deferred work on completion, release or a change of priority. Reassess waiting tasks at each such event. Never use a timer loop or defer a required check past acceptance.
 
 ### Reserve shared resources
 
@@ -77,7 +85,7 @@ During repair, replay the smallest faithful sequence. Reuse a checkpoint only if
 
 ### Reuse a process
 
-Default to a fresh process per independent job where supported. If startup cost warrants it, prestart empty single-use processes within measured CPU, memory and process limits. Load no project or test code and acquire no device, license or shared runner before assignment. Count idle reserves against capacity, leave room for active work and repairs, and retire unused processes. Fall back to on-demand starts under pressure.
+Default to a fresh process per independent job with no idle reserve. Where a sustained queue and measured headroom justify it, try one spare first. Prestart only empty single-use processes within measured CPU, memory and process limits. Load no project or test code and acquire no device, license or shared runner before assignment. Count idle reserves against capacity, leave room for active work and repairs, and retire unused processes. Fall back to on-demand starts under pressure.
 
 For compatible cases in a costly session, prove reset for the specific tool and version. Compare a case alone and after a different one. Challenge interruption on a safe fixture. Verify loaded dependencies, subscriptions, pending work, files, caches and environment between independent cases. A reload or reset command proves nothing. Preserve required cold starts and live sequences.
 

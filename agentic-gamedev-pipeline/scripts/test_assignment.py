@@ -4,9 +4,10 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
-from ledger import assignment, operations
+from ledger import assignment, operations, workflow
 from ledger.history import validate_history
 from ledger.workspace import Workspace, digest, encode, fingerprint
+from test_decision import machine
 from test_work_ledger import Fixture
 
 
@@ -47,6 +48,22 @@ class AssignmentTests(Fixture):
         )
         if action == "accept":
             args["trial"] = t["trial"]
+            if t["phase"] == "HOLD":
+                self.write("original.txt", "min 0 max 10")
+                args.update(
+                    basis={"original.txt": digest(b"min 0 max 10")},
+                    proof_sha=workflow.active(self.ws, self.run, "task")["items"][0]["proof_sha"],
+                    reports=[
+                        machine(
+                            "cap",
+                            [0, 10],
+                            [0, 10],
+                            "original.txt",
+                            trial=t["trial"],
+                            cases=["min", "max"],
+                        )
+                    ],
+                )
         self.t = self.change(**args)
         self.last = args
         return self.t
