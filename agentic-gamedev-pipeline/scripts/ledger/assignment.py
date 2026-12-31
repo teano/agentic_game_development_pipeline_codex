@@ -1,7 +1,9 @@
 """Bind QA to a checkout, task revision and optionally a predeclared suite."""
 
 import secrets
+from contextlib import contextmanager
 
+from . import authority
 from .workspace import encode, fingerprint, require
 
 
@@ -59,6 +61,14 @@ def reviewed(t):
 def issue(ws, run, name, t, action, previous):
     """Also used offline with the stored checkout key and per-task random seed."""
     t.pop("dispatch", None)
+    if "authority" in t and action in ("review", "accept"):
+        # A retest can replace proof and a return can clear the basis. Neither
+        # makes former private evidence available to another task in this run.
+        protected = set(t.get("prior_paths", ()))
+        protected.update(t.get("basis", {}))
+        for report in t["proof"].values():
+            protected.update(report["files"])
+        t["prior_paths"] = sorted(protected)
     if action == "recover" and previous in ("QA", "HOLD") and t["phase"] != "REPAIR":
         t.update(phase="QA", proof={})
     elif t["phase"] != "QA":
@@ -81,6 +91,7 @@ def issue(ws, run, name, t, action, previous):
             t["candidate"],
             t["checks"],
             t.get("suites"),
+            *[t[k] for k in ("contracts", "authority") if k in t],
         ]
     )
     t["trial"] = fingerprint(["trial", t["assignment"]])
@@ -94,7 +105,7 @@ def check_scope(t, scope):
 def verify_receipt(ws, t, key, obj):
     if ws is not None:
         check_scope(t, ws.key)
-    suite = t.get("suites", {}).get(key)
+    suite = t.get("suites", {}).get(key) or t.get("contracts", {}).get(key)
     if not suite:
         require("cases" not in obj and "assignment" not in obj, "Undeclared suite")
         return
@@ -126,6 +137,8 @@ def guard(t, action, reports):
 
 
 def verify_report(t, key, report, record, allowed):
+    if key in t.get("contracts", {}) and report["status"] in ("PASS", "FAIL"):
+        require("machine" in record, "Structured sources require a machine receipt")
     if key not in t.get("suites", {}):
         return
     pin = t.get("dispatch", {}).get("pins", {}).get(key)
@@ -147,7 +160,11 @@ def _snapshot(ws, state, run, task):
 
     t = state["tasks"].get(task)
     require(t and t["phase"] == "QA" and t.get("scope") == ws.key, "No current QA assignment")
-    audit = Audit(ws, state, summary, [task])
+    if "authority" in t:
+        pin = authority.enforce(ws, run, task, t, "stage", t["assignment"])
+        if "dispatch" in t:
+            require(t["dispatch"]["permit"] == pin, "QA authority changed. Recover first")
+    audit = Audit(ws, state, summary, [task], run=run)
     require(task not in audit.affected and not audit.blocked[task], "Stale or blocked assignment")
     keys = ("rev", "generation", "assignment", "candidate", "trial", "attempt", "checks", "files")
     return dict(run=run, task=task, suites=t.get("suites", {}), **{k: t[k] for k in keys})
@@ -163,15 +180,20 @@ def snapshot(ws, run, task):
 def validate_dispatch(t, dispatch):
     from .history import sha
 
+    fields = {"assignment", "ticket"}
+    if "authority" in t:
+        fields.add("permit")
     require(
         t["phase"] == "QA"
         and "suites" in t
         and isinstance(dispatch, dict)
-        and set(dispatch) in ({"assignment", "ticket"}, {"assignment", "ticket", "pins"})
+        and set(dispatch) in (fields, fields | {"pins"})
         and dispatch["assignment"] == t["assignment"],
         "Invalid QA dispatch",
     )
     sha(dispatch["ticket"])
+    if "authority" in t:
+        sha(dispatch["permit"])
     if "pins" in dispatch:
         pins = dispatch["pins"]
         require(
@@ -187,6 +209,35 @@ def validate_dispatch(t, dispatch):
                 sha(value[1])
 
 
+@contextmanager
+def hold_current(ws, job, ticket, action):
+    """Keep the live provider's hold through one transfer, never through worker execution."""
+    from .workflow import load
+
+    run, name = job["run"], job["task"]
+    with ws.connect(write=hasattr(ws, "authority_guard")) as db:
+        state = load(db, run)
+        t = state["tasks"].get(name)
+        require(
+            t and t["phase"] == "QA" and t.get("assignment") == job["assignment"],
+            "QA assignment changed",
+        )
+        expected = dict(assignment=job["assignment"], ticket=ticket)
+        if "authority" in t:
+            expected["permit"] = authority.enforce(ws, run, name, t, action, job["assignment"])
+        authority.check_paths(ws, run, state, authority.paths(t), exclude=name)
+        if ticket is None:
+            require("dispatch" not in t, "Assignment already issued. Recover before reissuing")
+        else:
+            require(t.get("dispatch") == expected, "QA assignment changed or ticket expired")
+        yield
+
+
+def ensure_current(ws, job, ticket, action):
+    with hold_current(ws, job, ticket, action):
+        pass
+
+
 def _dispatch(ws, job, ticket, reports):
     from .workflow import load
 
@@ -196,6 +247,9 @@ def _dispatch(ws, job, ticket, reports):
         require(encode(job) == encode(_snapshot(ws, state, run, name)), "Obsolete QA assignment")
         t = state["tasks"][name]
         dispatch = dict(assignment=t["assignment"], ticket=ticket)
+        if "authority" in t:
+            action = "claim" if reports is None else "pin"
+            dispatch["permit"] = authority.enforce(ws, run, name, t, action, job["assignment"])
         if reports is None:
             require("dispatch" not in t, "Assignment already issued. Recover before reissuing")
         else:

@@ -191,8 +191,10 @@ def legacy_source(root, key, legacy_dir):
 def import_legacy(store, schema, root, legacy_dir=None):
     """One explicit, offline upgrade. Never merge histories or replace existing state."""
     from .history import (
+        VERSION,
         checksum,
         create_deliveries,
+        fence,
         replay_history,
         schema_version,
         seal,
@@ -229,9 +231,11 @@ def import_legacy(store, schema, root, legacy_dir=None):
                     rows = src.execute(f"SELECT {columns} FROM {table}")
                     values = ",".join("?" for _ in rows.description)
                     dst.executemany(f"INSERT INTO {table} VALUES ({values})", rows)
-                replay_history(dst, scope=store.name)
+                replay_history(dst, scope=store.name, version=version)
                 if version >= 2:
                     verify_checksum(src, checksum(dst, version))
+                if version == VERSION:
+                    fence(dst)
                 seal(dst, 1)
         publish(path, target)
     finally:

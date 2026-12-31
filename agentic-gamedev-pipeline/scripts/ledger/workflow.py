@@ -7,7 +7,7 @@ from collections import Counter
 from contextlib import ExitStack
 from copy import deepcopy
 
-from . import assignment
+from . import assignment, authority
 from .current import Audit, legacy_hold, unscoped, valid
 from .current import current as inputs_current
 from .manifest import check_shared, complete, inventory
@@ -62,6 +62,8 @@ def hashes(ws, paths):
 
 
 def build_plan(ws, approval, steps, plan="", plan_sha=""):
+    from .history import EXTENSIONS
+
     pinned = hashes(ws, [plan]) if plan else {}
     require(
         (not plan and not plan_sha)
@@ -74,7 +76,7 @@ def build_plan(ws, approval, steps, plan="", plan_sha=""):
     for entry in listed(steps):
         require(
             isinstance(entry, dict)
-            and set(entry) <= {"id", "goal", "after", "checks", "areas", "suites"},
+            and set(entry) <= {"id", "goal", "after", "checks", "areas", "suites", *EXTENSIONS},
             "Invalid plan entry",
         )
         name = token(entry.get("id"))
@@ -102,6 +104,12 @@ def build_plan(ws, approval, steps, plan="", plan_sha=""):
             attempt=0,
         )
         assignment.configure(tasks[name], entry)
+        if "contracts" in entry:
+            from . import sources
+
+            sources.configure(tasks[name], entry, ws)
+        if "authority" in entry:
+            authority.configure(tasks[name], entry)
         if ws is not None and areas:
             tasks[name]["baseline"] = inventory(ws, tasks[name]["areas"], opening=True)
     return dict(
@@ -160,6 +168,8 @@ def card(state, name, audit, detail=False):
     elif "proof_sha" in t:
         row["proof_sha"] = t["proof_sha"]
     audit.annotate(row)
+    if not row.get("access", True):
+        return row
     if detail:
         row["recovery"] = t.get("recovery", "")
         row.update(
@@ -181,7 +191,7 @@ def active(ws, run, task="", limit=5, offset=0):
     with ws.connect() as db:
         state = load(db, run)
         require(not task or task in state["tasks"], "Unknown task")
-        audit = Audit(ws, state, summary)
+        audit = Audit(ws, state, summary, run=run)
         names = (
             [task]
             if task
@@ -335,7 +345,7 @@ def apply(
     t = state["tasks"][name]
     assignment.check_scope(t, ws.key)
     require((t["rev"], t["generation"]) == (rev, generation), "Stale revision or generation")
-    audit = Audit(ws, state, summary, t["after"])
+    audit = Audit(ws, state, summary, t["after"], run=run)
     require(audit.plan_current and not prerequisites(state, t), "Plan changed or task blocked")
     if audit.stale:
         raise Rejected(
@@ -425,6 +435,10 @@ def apply(
             require(trial and trial == t["trial"], "Owner must supply the current trial")
             require(not legacy_hold(t), "Return for retest with complete expected/actual evidence")
             confirmed = confirm_decision(t, reports, basis, proof_sha)
+            if "contracts" in t:
+                from . import sources
+
+                sources.enforce(ws, run, name, t)
             check_shared(state, t["files"])
             require(
                 t["candidate"] == observed
@@ -490,14 +504,13 @@ def change(
     proof_sha=_MISSING,
     snapshot_sha=_MISSING,
 ):
-    body = request_body(ws, {k: v for k, v in locals().items() if k != "ws"})
+    body = deepcopy(request_body(ws, {k: v for k, v in locals().items() if k != "ws"}))
     with ExitStack() as stack:
         inputs = ws
         verify = None
         if action != "open":
             from .batch import HeldInputs
 
-            body = deepcopy(body)
             # Register this stack before the transaction. Later file opens must
             # outlive the connection's final checks and SQLite commit.
             inputs = HeldInputs(ws, stack.enter_context(ExitStack()))
@@ -507,7 +520,7 @@ def change(
         prior = lookup(db, run, request_id, key)
         if prior:
             state = load(db, run)
-            return replay(state, task, prior, Audit(ws, state, summary))
+            return replay(state, task, prior, Audit(ws, state, summary, run=run))
         return write(inputs, db, key, **body)
 
 
@@ -559,11 +572,13 @@ def lookup(db, run, request_id, key):
 
 def replay(state, task, prior, audit):
     current = item(state, task) if task else None
+    receipt = json.loads(prior["result"])
+    audit.redact(receipt)
     if current:
         audit.annotate(current)
     return dict(
         replay=True,
-        receipt=json.loads(prior["result"]),
+        receipt=receipt,
         current_seq=state["seq"],
         current=current,
         **audit.status(),
@@ -595,16 +610,33 @@ def write(
     snapshot_sha=None,
 ):
     if action == "open":
+        from .history import EXTENSIONS, fence
+
         require(
             role == "owner" and not db.execute("SELECT 1 FROM runs WHERE id=?", (run,)).fetchone(),
             "Owner must choose a fresh run ID",
         )
         state = build_plan(ws, note, steps, plan, plan_sha)
+        if any(not EXTENSIONS.isdisjoint(step) for step in steps):
+            fence(db)
         result = {"tasks": len(state["order"])}
     else:
         from .delivery import verify_issued
 
         state = load(db, run)
+        t = state["tasks"].get(task)
+        if t and any("authority" in row for row in state["tasks"].values()):
+            authority.enforce(ws, run, task, t, action, key)
+            paths = authority.paths(t)
+            if action == "submit":
+                paths.update(normalize(p) for p in listed(files))
+            if action == "review":
+                for report in listed(reports):
+                    if isinstance(report, dict) and report.get("files"):
+                        paths.update(normalize(p) for p in listed(report["files"]))
+            if basis:
+                paths.update(basis)
+            authority.check_paths(ws, run, state, paths, exclude=task)
         verify_issued(ws, db, state, run, request_id, key)
         if action == "ack":
             row = db.execute(
@@ -622,7 +654,7 @@ def write(
                 == (message["rev"], message["generation"]),
                 "Wrong or obsolete delivery",
             )
-            audit = Audit(ws, state, summary, [task])
+            audit = Audit(ws, state, summary, [task], run=run)
             require(
                 task not in audit.affected and not audit.blocked[task],
                 "Stale delivery. Reconcile plan, inputs and proof",
@@ -664,7 +696,7 @@ def events(ws, run, role="", after=0, limit=10, detail=False):
     )
     with ws.connect() as db:
         state = load(db, run)
-        audit = Audit(ws, state, summary)
+        audit = Audit(ws, state, summary, run=run)
         out = []
         for row in db.execute(
             "SELECT * FROM events WHERE run=? AND seq>? ORDER BY seq", (run, after)
@@ -675,6 +707,8 @@ def events(ws, run, role="", after=0, limit=10, detail=False):
             if entry["current"]:
                 audit.annotate(entry)
                 entry["current"] = not (entry["affected"] or entry["blocked_by"])
+            else:
+                audit.redact(entry)
             if role and (entry["recipient"] != role or row["acked"] or not entry["current"]):
                 continue
             if not detail:
@@ -694,9 +728,12 @@ def evidence(ws, run, task, detail=False, offset=0, limit=20):
         state = load(db, run)
         require(task in state["tasks"], "Unknown task")
         t = state["tasks"][task]
-        audit = Audit(ws, state, summary, [task], detail_for=task if detail else None)
+        audit = Audit(ws, state, summary, [task], detail_for=task if detail else None, run=run)
+        if not audit.permissions.get(task, {}).get("access", True):
+            return dict(task=task, access=False, authority_current=False, affected=True)
         return dict(
             task=task,
+            **audit.permissions.get(task, {}),
             rev=t["rev"],
             candidate=t["candidate"],
             current=audit.inputs[task],

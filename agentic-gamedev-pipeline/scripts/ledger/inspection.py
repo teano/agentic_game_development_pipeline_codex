@@ -53,6 +53,8 @@ def _card(ws, state, name, audit, latest):
     row = workflow.card(state, name, audit, detail=True)
     task = state["tasks"][name]
     event, ack = latest.get(name, (None, None))
+    if not row.get("access", True):
+        return dict(row, event=event, acknowledged=ack if row["recipient"] else None)
     exceptions = {}
     for offset, (check, status) in enumerate(audit.checks[name].items()):
         # The locator also covers checks beyond the card preview and large machine reports.
@@ -68,6 +70,10 @@ def _card(ws, state, name, audit, latest):
         exceptions=exceptions,
         locator=dict(operation="evidence_summary", task=name, detail=True),
     )
+    if "contracts" in task:
+        from . import sources
+
+        row["structured"] = sources.inspect(ws, audit.run, name, task)
     if "basis" in task and task["phase"] == "ACCEPTED":
         row["basis"] = task["basis"]
     # Retry only failed inputs to locate damage. Never promote a failed audit on retry.
@@ -119,9 +125,11 @@ def inspect_tasks(ws, run, tasks=None):
         tasks = _task_names(tasks)
     with ws.connect() as db:
         state = workflow.load(db, run)
+        if hasattr(ws, "watch_sources"):
+            ws.watch_sources(state)
         names = state["order"] if tasks is None else tasks
         require(set(names) <= state["tasks"].keys(), "Unknown task")
-        audit = Audit(ws, state, workflow.summary, tasks)
+        audit = Audit(ws, state, workflow.summary, tasks, run=run)
         latest = _latest(db, run, {name for name in audit.inputs if state["tasks"][name]["rev"]})
         return _task_view(
             run, state, audit, names, tasks is None, lambda n: _card(ws, state, n, audit, latest)
@@ -153,6 +161,9 @@ def _inbox_view(db, run, state, audit, pending, card, role, after=0, limit=10):
     rows = []
     for name in pending[:limit]:
         row = card(name).copy()
+        if not row.get("access", True):
+            rows.append(dict(row, seq=row["event"], current=False))
+            continue
         event, _ = _event(db, run, row["event"])
         row.update(
             actor=event["actor"],
@@ -185,7 +196,7 @@ def role_inbox(ws, run, role, after=0, limit=10):
         }
         latest = _latest(db, run, wanted, after)
         pending = _pending(state, latest, role, after)
-        audit = Audit(ws, state, workflow.summary, pending[:limit])
+        audit = Audit(ws, state, workflow.summary, pending[:limit], run=run)
         return _inbox_view(
             db,
             run,
@@ -226,7 +237,7 @@ def reconcile_requests(ws, items, full=False):
                 task = "" if command["action"] == "open" else command["task"]
                 found.append((row, task, prior))
         targets = {task for _, task, _ in found if task}
-        audit = Audit(ws, state, workflow.summary, None if full else targets)
+        audit = Audit(ws, state, workflow.summary, None if full else targets, run=run)
         for row, task, prior in found:
             replay = workflow.replay(state, task, prior, audit)
             receipt, current = replay["receipt"], replay["current"]

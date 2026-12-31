@@ -13,6 +13,7 @@ import tempfile
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -33,8 +34,11 @@ from ledger.workspace import (
     require,
 )
 from qa_runtime import inputs
+from qa_runtime.launcher import wait_redirect, worker_executable
 
 MIB = 1024 * 1024
+START_TIMEOUT = 10
+LAUNCHER_EXIT_TIMEOUT = 8
 
 
 def destination(ws, run, evidence):
@@ -70,31 +74,13 @@ def capture(ws, work, adapter, sha, directory):
         and path.stat().st_nlink == 1,
         "Use a reviewed Python adapter outside the checkout",
     )
-    with path.open("rb") as stream:
-        source = stream.read(MIB + 1)
-    require(len(source) <= MIB and digest(source) == sha, "Wrong or oversized adapter")
-    (directory / "adapter.py").write_bytes(source)
-    for name, raw in capture_files(ws, work["files"]):
-        (directory / work["files"][name]).write_bytes(raw)
-
-
-def worker_executable():
-    # CPython 3.12 with -S can report the base prefix even for a venv launcher.
-    # Launch the interpreter directly so Popen.pid still identifies the sender.
-    if os.name == "nt" and sys.implementation.name == "cpython":
-        launcher = Path(sys.executable)
-        base = getattr(sys, "_base_executable", None)
-        if (
-            launcher.name.lower() == "python.exe"
-            and launcher.parent.name.lower() == "scripts"
-            and (launcher.parent.parent / "pyvenv.cfg").is_file()
-            and base
-            and Path(base).is_absolute()
-            and Path(base) == Path(sys.base_prefix) / "python.exe"
-            and Path(base).is_file()
-        ):
-            return base
-    return sys.executable
+    with assignment.hold_current(ws, work, None, "stage"):
+        with path.open("rb") as stream:
+            source = stream.read(MIB + 1)
+        require(len(source) <= MIB and digest(source) == sha, "Wrong or oversized adapter")
+        (directory / "adapter.py").write_bytes(source)
+        for name, raw in capture_files(ws, work["files"]):
+            (directory / work["files"][name]).write_bytes(raw)
 
 
 def start(directory, sha):
@@ -112,7 +98,7 @@ def start(directory, sha):
         "TMPDIR",
     ):
         env[key] = str(directory)
-    with directory.with_suffix(".out").open("xb") as output:
+    with (directory / ".qa-response").open("xb") as output:
         return subprocess.Popen(
             [worker_executable(), "-ISB", str(HERE / "qa_runtime" / "worker.py"), sha],
             cwd=directory,
@@ -123,11 +109,89 @@ def start(directory, sha):
         )
 
 
-def stop(process):
+def confirm_worker(process, directory):
+    """Check the actual worker, not a separate probe or a launcher name."""
+    deadline = time.monotonic() + START_TIMEOUT
+    ready = directory / "ready"
+    while True:
+        require(
+            process.poll() is None,
+            f"QA worker {process.args[0]} exited at startup ({process.returncode})",
+        )
+        try:
+            with ready.open("rb") as stream:
+                pid = stream.read(32)
+            break
+        except (FileNotFoundError, PermissionError) as err:
+            if time.monotonic() >= deadline:
+                raise ValueError(f"QA worker startup timed out: {process.args[0]}: {err}") from err
+            time.sleep(0.01)
+    require(
+        pid == str(process.pid).encode("ascii"),
+        f"Unsupported QA launcher {process.args[0]}: PID mismatch "
+        f"(launched {process.pid}, worker {pid.decode('ascii', 'replace')}). "
+        "Use base CPython or standard venv python.exe",
+    )
+    require(process.poll() is None, "QA worker exited before dispatch")
+
+
+def stop(process, confirmed=True):
+    # On a PID mismatch the launcher may still be waiting for its child.
+    # Let that child exit on EOF before considering forced termination.
+    try:
+        if not process.stdin.closed:
+            process.stdin.close()
+            process.wait(timeout=2 if confirmed else LAUNCHER_EXIT_TIMEOUT)
+            return
+    except (OSError, subprocess.TimeoutExpired):
+        pass
     if process.poll() is None:
         process.kill()
-    process.wait()
-    process.stdin.close()
+        process.wait(timeout=5)
+        if not confirmed:
+            raise OSError(f"Cannot confirm worker exit behind launcher {process.pid}")
+        return
+    process.wait(timeout=5)
+
+
+def cleanup(directory):
+    delays = iter((0.05, 0.15, 0.4))
+    while True:
+        try:
+            shutil.rmtree(directory)
+            return
+        except OSError as err:
+            delay = next(delays, None)
+            if delay is None or getattr(err, "winerror", None) not in (5, 32, 145):
+                raise OSError(f"QA cleanup failed at {directory}: {err}") from err
+            time.sleep(delay)
+
+
+@contextmanager
+def scratch():
+    directory = Path(tempfile.mkdtemp(prefix="qa-"))
+    live = {}
+    try:
+        yield directory, live
+    finally:
+        # The pool has joined. Reap every unsubmitted, active or spare worker
+        # even if submission failed partway or another stop failed. If exit
+        # cannot be confirmed, retain the directory rather than delete in use.
+        original = sys.exception()
+        try:
+            with ExitStack() as stack:
+                for process, pending in live.items():
+                    if pending is not None:
+                        stack.callback(wait_redirect, pending, process.pid, LAUNCHER_EXIT_TIMEOUT)
+                    stack.callback(stop, process, pending is None)
+        except (OSError, subprocess.TimeoutExpired) as err:
+            raise OSError(f"{original}. {err}. QA files retained at {directory}") from err
+        try:
+            cleanup(directory)
+        except OSError as err:
+            if original:
+                raise OSError(f"{original}. {err}") from err
+            raise
 
 
 def receipt(work, check, job, pid, raw):
@@ -163,71 +227,86 @@ def receipt(work, check, job, pid, raw):
     return ("FAIL" if data["failed"] else "PASS"), proof
 
 
-def execute(worker, work, check, bundle, timeout, authorization):
+def execute(worker, attempt, check, bundle, timeout):
     process, directory = worker
+    work = attempt.work
     job = dict(bundle, ticket=uuid.uuid4().hex, check=check, cases=work["suites"][check]["cases"])
     try:
-        if authorization is not None:
-            job["external"] = inputs.stage(authorization, check, directory)
+        if attempt.manifest:
+            job["external"] = inputs.stage(attempt, check, directory)
         # A long write to a Windows stdin pipe can outlive communicate's timeout.
         # Pass only the digest through the pipe after staging the request.
         request = encode(job).encode()
-        directory.with_suffix(".job").write_bytes(request)
+        (directory / ".qa-request").write_bytes(request)
+        with attempt.hold("stage"):
+            process.stdin.write(digest(request).encode())
+            process.stdin.close()
         deadline = time.monotonic() + timeout
-        process.communicate(digest(request).encode(), timeout=timeout)
+        process.wait(timeout=timeout)
         require(time.monotonic() <= deadline, "Worker timed out")
         require(process.returncode == 0, f"Worker exited with code {process.returncode}")
-        with directory.with_suffix(".out").open("rb") as output:
+        with (directory / ".qa-response").open("rb") as output:
             raw = output.read(2 * MIB + 1)
         require(len(raw) <= 2 * MIB, "Oversized worker response")
         status, proof = receipt(work, check, job, process.pid, raw)
         return dict(id=check, status=status, automated=True, sha256=digest(proof)), proof
     except subprocess.TimeoutExpired:
         return dict(id=check, status="BLOCKED", observation="Worker timed out"), None
+    except inputs.Revoked:
+        raise
     except (OSError, ValueError, RecursionError) as err:
         return dict(id=check, status="BLOCKED", observation=str(err)[:800]), None
     finally:
         stop(process)
-        shutil.rmtree(directory)
-        directory.with_suffix(".out").unlink()
-        directory.with_suffix(".job").unlink(missing_ok=True)
 
 
-def dispatch(ws, work, directory, sha, workers, reserve, timeout, authorization):
+def dispatch(attempt, directory, live, sha, workers, reserve, timeout):
+    ws, work = attempt.ws, attempt.work
     bundle = dict(snapshot=str(directory), files=work["files"])
     checks = list(work["suites"])
     ready = []
     results = []
 
-    def prepare(count):
+    def prepare(count, *, optional=False):
         for _ in range(count):
             cwd = directory / uuid.uuid4().hex
-            ready.append((start(cwd, sha), cwd))
+            try:
+                process = start(cwd, sha)
+            except OSError as err:
+                if optional:
+                    return 0  # Retry only on demand after this wave frees resources.
+                raise OSError(f"Cannot start QA worker {worker_executable()}: {err}") from err
+            live[process] = cwd
+            confirm_worker(process, cwd)
+            live[process] = None
+            ready.append((process, cwd))
+        return count
 
     with ThreadPoolExecutor(workers) as pool:
-        try:
-            while checks:
-                batch = checks[:workers]
-                checks = checks[workers:]
-                prepare(len(batch) - len(ready))
-                require(
-                    assignment.snapshot(ws, work["run"], work["task"]) == work,
-                    "QA assignment changed",
-                )
-                futures = [
-                    pool.submit(execute, worker, work, check, bundle, timeout, authorization)
-                    for worker, check in zip(ready, batch, strict=True)
-                ]
-                ready.clear()
-                # Only empty workers may overlap this batch. Never reuse an interpreter.
-                try:
-                    prepare(min(len(checks), reserve))
-                except OSError:
-                    reserve = 0  # Retry only on demand after this wave frees resources.
-                results.extend(f.result() for f in futures)
-        finally:
-            for process, _ in ready:
-                stop(process)
+        prepare(min(len(checks), workers))
+        if attempt.manifest:
+            with assignment.hold_current(ws, work, None, "stage"):
+                attempt.manifest.verify()
+        require(all(p.poll() is None for p, _ in ready), "QA worker exited before claim")
+        assignment.claim(ws, work, attempt.ticket)
+        while checks:
+            batch, checks = checks[:workers], checks[workers:]
+            prepare(len(batch) - len(ready))
+            require(
+                assignment.snapshot(ws, work["run"], work["task"]) == work,
+                "QA assignment changed",
+            )
+            active, ready = ready, []
+            futures = [
+                pool.submit(execute, worker, attempt, check, bundle, timeout)
+                for worker, check in zip(active, batch, strict=True)
+            ]
+            # Only empty workers may overlap this batch. Never reuse an interpreter.
+            reserve = prepare(min(len(checks), reserve), optional=True)
+            results.extend(f.result() for f in futures)
+            for process, cwd in active:
+                del live[process]
+                cleanup(cwd)
     return results
 
 
@@ -251,8 +330,9 @@ def run(
         and type(reserve) is int
         and 0 <= reserve <= workers
         and 1 <= workers <= 8 - reserve
-        and math.isfinite(timeout)
-        and 0 < timeout <= 3600,
+        and type(timeout) in (float, int)
+        and 0 < timeout <= 3600
+        and math.isfinite(timeout),
         "Invalid worker, reserve or timeout limit",
     )
     work = assignment.snapshot(ws, run, task)
@@ -260,23 +340,26 @@ def run(
     destination(ws, run, evidence)
     authorization = inputs.authorize(ws, work, sha, external, external_sha256)
     ticket = fingerprint([sha, external_sha256, uuid.uuid4().hex])
-    with tempfile.TemporaryDirectory(prefix="qa-") as tmp:
-        directory = Path(tmp)
+    attempt = inputs.Attempt(ws, work, ticket, authorization)
+    with scratch() as (directory, live):
         capture(ws, work, Path(adapter), sha, directory)
-        assignment.claim(ws, work, ticket)
-        results = dispatch(ws, work, directory, sha, workers, reserve, timeout, authorization)
+        results = dispatch(attempt, directory, live, sha, workers, reserve, timeout)
     require(assignment.snapshot(ws, run, task) == work, "QA assignment changed")
     folder = destination(ws, run, evidence)
     reports = []
     for report, proof in results:
         if proof is not None:
             path = folder / (uuid.uuid4().hex + ".json")
-            with path.open("xb") as stream:
-                stream.write(proof)
-            name = path.relative_to(ws.root).as_posix()
-            require(ws.hash_file(name) == report["sha256"], "Evidence changed")
+            with attempt.hold("pin"):
+                with path.open("xb") as stream:
+                    stream.write(proof)
+                name = path.relative_to(ws.root).as_posix()
+                require(ws.hash_file(name) == report["sha256"], "Evidence changed")
             report["files"] = [name]
         reports.append(report)
+    if authorization:
+        with attempt.hold("pin"):
+            pass
     assignment.seal(ws, work, ticket, reports)
     return dict(
         run=run,
@@ -294,6 +377,17 @@ def run(
 
 
 def main():
+    # Detached pythonw may have neither stream. Reject an undeliverable CLI
+    # request before opening the ledger. The in-process API returns its result.
+    try:
+        for channel in (sys.stderr, sys.stdout):
+            output = getattr(channel, "buffer", None)
+            if output is None or output.closed or not output.writable():
+                if channel is sys.stdout and sys.stderr is not None:
+                    sys.stderr.buffer.write(b'{"error":"QA CLI requires writable stdout"}\n')
+                return 2
+    except (OSError, ValueError):
+        return 2
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     for name in ("root", "run", "task", "assignment", "adapter", "adapter-sha256", "evidence"):
         cli.add_argument("--" + name, required=True)

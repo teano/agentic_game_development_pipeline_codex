@@ -195,7 +195,7 @@ def _batch(ws, items, split):
         for row, run, name, prior in pending:
             if run not in audits:
                 state = workflow.load(db, run)
-                audits[run] = state, Audit(ws, state, workflow.summary)
+                audits[run] = state, Audit(ws, state, workflow.summary, run=run)
             state, audit = audits[run]
             row["result"] = workflow.replay(state, name, prior, audit)
     return rows

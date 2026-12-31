@@ -3,11 +3,13 @@
 import json
 from contextlib import ExitStack, contextmanager
 from copy import deepcopy
+from pathlib import PurePath
 
-from . import batch, inspection, workflow
+from . import authority, batch, inspection, workflow
 from .workspace import Rejected, encode, fingerprint, normalize, require
 
 _IDENTITIES = {"run", "task", "rev", "generation", "candidate", "trial", "assignment", "proof_sha"}
+_FORMAT = "role_brief/1"
 
 
 class _Inputs(batch.HeldInputs):
@@ -17,15 +19,48 @@ class _Inputs(batch.HeldInputs):
         super().__init__(ws, stack)
         self.run = run
         self.missing = set()
+        self.unreadable = set()
+        self.protected = {}
+        self.permissions = {}
+
+    def watch_sources(self, state):
+        # A caller may name another task's private files in a manual source list.
+        self.tasks = state["tasks"]
+        for name, task in self.tasks.items():
+            if "authority" in task:
+                for path in authority.paths(task):
+                    self.protected.setdefault(PurePath(path), set()).add(name)
+
+    def _access(self, name):
+        require(authority.access(self, self.run, name, self.tasks[name]), f"Access denied for {name}")
+        version = authority.identity(self, self.run, name)
+        require(self.permissions.setdefault(name, version) == version, "Authority changed")
 
     def read_digest(self, rel, **options):
+        if self.protected:
+            path = PurePath(rel)
+            for root in (path, *path.parents):
+                for name in self.protected.get(root, ()):
+                    self._access(name)
         try:
             return super().read_digest(rel, **options)
         except (FileNotFoundError, NotADirectoryError):
             self.missing.add(rel)
             raise
+        except (ValueError, OSError):
+            # A rejected oversized receipt still belongs to the reviewed set.
+            if options.get("receipt") and rel not in self.files:
+                try:
+                    super().read_digest(rel)
+                except (ValueError, OSError):
+                    self.unreadable.add(rel)
+            raise
 
     def verify(self):
+        if self.unreadable:
+            raise Rejected(f"Cannot bind decision source: {min(self.unreadable)}")
+        for name in self.permissions:
+            self._access(name)
         super().verify()
         for path in self.missing:
             try:
@@ -76,6 +111,14 @@ def _facts(card):
         row["basis"] = list(card["basis"])
     if card["phase"] == "HOLD" and card["next"] != workflow.ACTIONS["HOLD"]:
         row["next"] = card["next"]
+    for key in ("access", "authority_current", "authority_version", "authority_actor"):
+        if key in card:
+            row[key] = card[key]
+    if "structured" in card:
+        row.update(structured=card["structured"], check_count=card["check_count"], goal=card["goal"])
+        for key in ("candidate", "assignment", "proof_sha"):
+            if card.get(key):
+                row[key] = card[key]
     return row
 
 
@@ -98,7 +141,7 @@ def _document(inputs, path, spec):
 
 def _sources(inputs, cards, rows, sources):
     common, basis = {}, {card["task"]: {} for card in cards}
-    for spec in workflow.listed(sources):
+    for spec in (() if sources is None else workflow.listed(sources)):
         require(
             isinstance(spec, dict)
             and spec.keys() <= {"path", "at", "sha", "hash_only", "require"}
@@ -150,6 +193,15 @@ def _sources(inputs, cards, rows, sources):
                 value = {"omitted": True, "sha": sha}
             target = common if shared else row.setdefault("sources", {})
             target[path] = value
+    for card in cards:
+        checks = card.get("structured", {})
+        if sources is None:
+            require(
+                checks and len(checks) == card["check_count"],
+                f"Supply manual sources for {card['task']}",
+            )
+        for check in checks.values():
+            basis[card["task"]].update(check["files"])
     return common, basis
 
 
@@ -157,14 +209,23 @@ def _read(inputs, tasks, sources):
     data = inspection.inspect_tasks(inputs, inputs.run, workflow.listed(tasks))
     inputs.seq = data["seq"]
     cards = data["items"]
+    all_cards = cards + data["ancestors"]
+    for card in all_cards:
+        require(card.get("access", True), f"Access denied for {card['task']}")
+        if "authority_version" in card:
+            inputs._access(card["task"])
     rows = [_facts(card) for card in cards]
     common, basis = _sources(inputs, cards, rows, sources)
     # Bind full identities and bytes, including stale reports and unshown JSON fields.
-    all_cards = cards + data["ancestors"]
     for card in all_cards:
         # A delivery ack alone has no bearing on the evidence seen by the owner.
         card.pop("acknowledged", None)
-    packet = fingerprint([inputs.key, data, sources, inputs.files, sorted(inputs.missing)])
+    version = [inputs.key, data, sources, inputs.files, sorted(inputs.missing)]
+    if inputs.permissions:
+        version.append(inputs.permissions)
+    if any("structured" in card for card in all_cards):
+        version.append(_FORMAT)
+    packet = fingerprint(version)
     result = dict(
         run=inputs.run,
         seq=inputs.seq,
@@ -191,7 +252,47 @@ def decision_brief(ws, run, tasks, sources):
         return result
 
 
-def _commands(run, cards, basis, decisions):
+def _role_item(row, role):
+    if "structured" not in row:
+        return
+    checks = row["checks"] = {}
+    for key, source in row.pop("structured").items():
+        # Never populate an absent observation from a receipt or a plan.
+        check = checks[key] = dict(source)
+        check.pop("report", None)
+        files = check.pop("files")
+        if role == "qa" and check["primary"] in files:
+            check["primary_sha"] = files[check["primary"]]
+        if "machine" in check:
+            machine = check["machine"] = dict(check["machine"])
+            if machine.get("cases") == check["cases"]:
+                machine.pop("cases")
+            if machine.get("assignment") == row.get("assignment"):
+                machine.pop("assignment", None)
+            if check["status"] == "OK":
+                machine.pop("total")
+                machine.pop("failed")
+    if role == "owner":
+        row.pop("assignment", None)
+        row.pop("proof_sha", None)
+        row.pop("goal")
+        if "candidate" in row:
+            row["candidate"] = row["candidate"][:12]
+
+
+def role_brief(ws, run, tasks, role, sources=None):
+    """Project the same held read for independent review or explicit owner choices."""
+    require(role in ("qa", "owner"), "Expected qa or owner")
+    result = decision_brief(ws, run, tasks, sources)
+    result.update(format=_FORMAT, role=role)
+    if role == "qa":
+        result["review_basis"] = fingerprint([_FORMAT, role, result.pop("decision_basis")])
+    for item in result["items"] + result["ancestors"]:
+        _role_item(item, role)
+    return result
+
+
+def _commands(run, cards, basis, decisions, *, structured):
     seen, commands = set(), []
     for entry in workflow.listed(decisions):
         require(isinstance(entry, dict), "Expected explicit owner decision")
@@ -205,11 +306,20 @@ def _commands(run, cards, basis, decisions):
         if choice != "GO":
             require(entry.keys() == allowed, "Only GO may submit a command")
             continue
-        require(entry.keys() == allowed | {"request_id", "reports"}, "GO needs ID and reports")
         card, facts = cards[name]
         require(card["phase"] == "HOLD", f"Expected HOLD for {name}")
         require("mismatch" not in facts, f"Source identity mismatch for {name}")
         require("unmet" not in facts, f"Unmet source requirement for {name}")
+        if structured:
+            require(entry.keys() == allowed | {"request_id"}, "GO needs ID only with contracts")
+            require(not card["affected"] and not card["blocked_by"], f"Recheck {name}")
+            reports = []
+            for key, check in card["structured"].items():
+                require(check["status"] == "OK" and "report" in check, f"Review {name}/{key}")
+                reports.append(check["report"])
+        else:
+            require(entry.keys() == allowed | {"request_id", "reports"}, "GO needs ID and reports")
+            reports = workflow.listed(entry["reports"])
         commands.append(
             dict(
                 run=run,
@@ -224,7 +334,7 @@ def _commands(run, cards, basis, decisions):
                 trial=card["trial"],
                 proof_sha=card["proof_sha"],
                 basis=basis[name],
-                reports=workflow.listed(entry["reports"]),
+                reports=reports,
             )
         )
     return commands
@@ -239,7 +349,7 @@ def record_decisions(ws, run, tasks, sources, decision_basis, decisions):
         inputs = _Inputs(ws, stack, run)
         result, cards, basis = _read(inputs, tasks, sources)
         require(result["decision_basis"] == decision_basis, "Stale decision packet")
-        commands = _commands(run, cards, basis, decisions)
+        commands = _commands(run, cards, basis, decisions, structured=sources is None)
         if not commands:
             return {"items": []}
         inputs.decision_basis = decision_basis

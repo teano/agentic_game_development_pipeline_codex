@@ -2,9 +2,11 @@
 
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+from types import SimpleNamespace
 from unittest.mock import patch
 
-from ledger import assignment, operations, workflow
+from ledger import assignment, authority, operations, workflow
 from ledger.history import validate_history
 from ledger.workspace import Workspace, digest, encode, fingerprint
 from test_decision import machine
@@ -71,6 +73,45 @@ class AssignmentTests(Fixture):
     def audit(self):
         with self.ws.connect() as db:
             validate_history(db)
+
+    def test_shared_input_rechecks_access_before_capture_and_each_handoff(self):
+        area = "Docs/plan.md"
+        protected = dict(
+            id="A", goal="private", checks=["cap"], areas=["Docs"],
+            authority=dict(provider="lead", recipient="target"),
+        )
+        shared = dict(
+            id="B", goal="reuse", checks=["cap"], areas=[area],
+            suites={"cap": dict(cases=["one"], expected=[1])},
+        )
+        workflow.change(
+            self.ws, "r", "open", "owner", "open", steps=[protected, shared], note="approved"
+        )
+        with self.ws.connect() as db:
+            owner = workflow.load(db, "r")["tasks"]["A"]
+        permit = authority.permit(
+            self.ws, "r", "A", owner, version="v1", actor="qa", action="read",
+            key=digest(b"read"), effect=None,
+        )
+        allowed = True
+        provider = SimpleNamespace(
+            hold=lambda *_: nullcontext(),
+            current=lambda *_: authority.Grant(permit, allowed, False),
+        )
+        view = authority.Guarded(self.ws, [permit], {"lead": provider}, {})
+        workflow.change(view, "r", "begin", "dev", "begin", "B")
+        workflow.change(view, "r", "send", "dev", "submit", "B", 1, files=[area], note="work")
+        job = assignment.snapshot(view, "r", "B")
+        for ticket in (None, self.ticket):
+            if ticket:
+                assignment.claim(view, job, ticket)
+            allowed = False
+            with self.assertRaisesRegex(ValueError, "access denied"):
+                with assignment.hold_current(view, job, ticket, "stage"):
+                    self.fail("Revoked input was exposed")
+            allowed = True
+            assignment.ensure_current(view, job, ticket, "stage")
+        self.audit()
 
     def receipt(self, job, *, status="PASS", **values):
         data = dict(

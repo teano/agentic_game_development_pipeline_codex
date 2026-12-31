@@ -16,7 +16,11 @@ from .workspace import encode, fingerprint, normalize, require
 # Schema 3 fences older writers and binds the version to the integrity marker.
 # This detects damage, not deliberate rewriting by someone with database access.
 # Version 4 covers stored delivery originals, exact decisions and dependency snapshots.
-VERSION = 4
+# Fence writers that cannot enforce declared source contracts or external authority
+# only when a run actually opts in. Existing v4 journals keep the same fast read path.
+BASE_VERSION = 4
+VERSION = 5
+EXTENSIONS = {"contracts", "authority"}
 TABLES = (
     ("runs", "id,body", "id"),
     ("requests", "run,id,hash,result", "run,id"),
@@ -43,7 +47,14 @@ def upgrade(db):
         create_deliveries(db)
 
 
-def checksum(db, version=VERSION):
+def fence(db):
+    """Part of the same transaction as the first extended run or its import."""
+    db.execute(f"PRAGMA user_version={VERSION}")
+
+
+def checksum(db, version=None):
+    if version is None:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
     result = hashlib.sha256()
     if version >= 3:
         result.update(f"ledger-v{version}".encode())
@@ -59,9 +70,10 @@ def seal(db, version):
         db.execute("CREATE TABLE integrity(digest TEXT NOT NULL)")
     else:
         db.execute("DELETE FROM integrity")
-    if version != VERSION:
+    if version < BASE_VERSION:
         create_deliveries(db)
-        db.execute(f"PRAGMA user_version={VERSION}")
+        if db.execute("PRAGMA user_version").fetchone()[0] < BASE_VERSION:
+            db.execute(f"PRAGMA user_version={BASE_VERSION}")
     digest = checksum(db)
     db.execute("INSERT INTO integrity VALUES(?)", (digest,))
     return digest
@@ -74,7 +86,7 @@ def verify_checksum(db, expected):
 
 def schema_version(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    require(version in (1, 2, 3, VERSION), "Unsupported store schema")
+    require(version in (1, 2, 3, BASE_VERSION, VERSION), "Unsupported store schema")
     marker = db.execute("SELECT type,rootpage FROM sqlite_master WHERE name='integrity'").fetchone()
     require(
         marker is None if version == 1 else marker and marker[0] == "table" and marker[1] > 0,
@@ -95,7 +107,7 @@ def verify(db, *, replay_all=False):
     require(db.execute("PRAGMA integrity_check(1)").fetchone()[0] == "ok", "Database damaged")
     if version >= 2:
         verify_checksum(db, checksum(db, version))
-    if version < VERSION or replay_all:
+    if version < BASE_VERSION or replay_all:
         replay_history(db)
     return version
 
@@ -143,7 +155,7 @@ def review(t, checks):
         validate_record(proof)
         if "machine" in proof:
             assignment.verify_receipt(None, t, key, proof["machine"])
-        elif key in t.get("suites", {}):
+        elif key in t.get("suites", {}) or key in t.get("contracts", {}):
             require(status in ("NOT_RUN", "BLOCKED"), "Missing suite receipt")
         statuses.add(status)
     t["proof"] = checks
@@ -232,6 +244,7 @@ def replay(history, run, name, event, saved):
             extra["proof_sha"] = event["proof_sha"]
             confirmed = confirm_decision(t, reports, t.get("basis"), event["proof_sha"])
         else:
+            require(EXTENSIONS.isdisjoint(t), "Missing independent decision")
             confirmed = confirm_legacy(t, reports)
         if confirmed:
             extra["confirmed"] = confirmed
@@ -243,8 +256,10 @@ def replay(history, run, name, event, saved):
                 t[field] = saved[field]
         assignment.issue(None, run, name, t, action, previous)
     else:
+        requires_assignment = "suites" in t or not EXTENSIONS.isdisjoint(t)
         require(
-            "assignment" not in t and not ("suites" in t and phase == "QA"), "Missing QA assignment"
+            "assignment" not in t and not (requires_assignment and phase == "QA"),
+            "Missing QA assignment",
         )
     history["seq"] += 1
     result = item(history, name)
@@ -253,7 +268,7 @@ def replay(history, run, name, event, saved):
     return dict(result, run=run, seq=history["seq"])
 
 
-def check_run(db, run, body, scope=None):
+def check_run(db, run, body, scope=None, *, version):
     state = record(body)
     tasks = state["tasks"]
     steps = [
@@ -261,12 +276,14 @@ def check_run(db, run, body, scope=None):
             id=name,
             **{
                 k: tasks[name][k]
-                for k in ("goal", "after", "checks", "areas", "suites")
+                for k in ("goal", "after", "checks", "areas", "suites", *EXTENSIONS)
                 if k in tasks[name]
             },
         )
         for name in state["order"]
     ]
+    if version < VERSION:
+        require(all(EXTENSIONS.isdisjoint(step) for step in steps), "Missing schema fence")
     history = build_plan(None, state["approval"], steps)
     history["plan"] = manifest(state["plan"])
     require(len(history["plan"]) <= 1, "Invalid plan")
@@ -332,7 +349,9 @@ def check_run(db, run, body, scope=None):
     require(not expected and not acknowledgments, "Incomplete request history")
 
 
-def replay_history(db, *, scope=None):
+def replay_history(db, *, scope=None, version=None):
+    if version is None:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
     for table in ("requests", "events"):
         orphan = db.execute(
             f"SELECT 1 FROM {table} LEFT JOIN runs ON runs.id={table}.run WHERE runs.id IS NULL LIMIT 1"
@@ -340,7 +359,7 @@ def replay_history(db, *, scope=None):
         require(not orphan, "Unknown run in history")
     try:
         for run, body in db.execute("SELECT id,body FROM runs"):
-            check_run(db, token(run), body, scope)
+            check_run(db, token(run), body, scope, version=version)
         if has_deliveries(db):
             for row in db.execute("SELECT run,id,hash,body FROM deliveries"):
                 from .delivery import replay_delivery

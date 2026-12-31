@@ -18,7 +18,7 @@ def run(check, cases, files):
     return {case: settings[case] for case in cases}
 ```
 
-Use Python 3.12 and the standard library. For a standard Windows CPython venv the dispatcher starts the verified base interpreter directly so the reply PID must match the launched process. Other launchers keep the original executable and must pass the same PID and dispatch checks.
+Use Python 3.12 and the standard library. On Windows prefer base CPython or a standard venv `Scripts/python.exe`. The latter starts the verified base interpreter directly. For base `pythonw.exe`, supply explicit stdout and stderr handles. Before claiming the assignment, the dispatcher starts the first workers without giving them a job. Each has 10 seconds to report its own PID. A redirecting launcher such as a renamed venv launcher or venv `pythonw.exe` fails the PID check. Retry with a supported interpreter on the same unclaimed assignment. Every subsequent worker must also identify itself. Each reply must still match the launched PID, unique ticket and check.
 
 The adapter runs with local user rights. Review its source and obtain its approved SHA-256 independently. Never execute commands or code from inputs. Each suite has a fresh interpreter, working directory, home, temp and cache environment. This isolates cooperative code only. Exclude subprocesses, live checkout reads, direct cache access, shared writable resources, ports, devices and licenses. Use the assigned product QA route for those checks.
 
@@ -40,7 +40,9 @@ For already authorized inputs, add `--external $absoluteManifestPath --external-
 
 List every assigned suite. Use `{}` for a suite with no external input. Use unique plain filenames, no links or subdirectories, and lowercase SHA-256. A repeated filename must have the same spelling and content. For this mode require `def run(check, cases, files, *, external)`. The dispatcher checks the specified bytes for each suite (up to 500 files and 32 MiB per suite). The worker verifies its private copy again and passes only that suite's name-to-bytes mapping in `external`. Use those bytes directly, e.g. `json.loads(external["defaults.json"])`. Check their meaning against the primary inputs where applicable. Raise on missing or inconsistent data. Never fall back to a live cache.
 
-Invalid authorization stops before the claim. Missing, linked, oversized or altered external data blocks the affected suite without a machine verdict. The runner never repairs or deletes the source. Keep its approved version available through review. Hold the authorized scope stable throughout the run. The timeout covers worker execution, excluding local input preparation. Route time-limited leases or potentially blocking external services through their own controlled QA process.
+Invalid authorization stops before the claim. Missing, linked, oversized or altered external data blocks the affected suite without a machine verdict. The runner never repairs or deletes the source. Keep its approved version available through review. The timeout covers worker execution, excluding local input preparation. Route time-limited leases or potentially blocking external services through their own controlled QA process.
+
+The dispatcher rechecks the claimed assignment, any live authority and the approved manifest before reading each external file, releasing a job and writing each receipt. It verifies the manifest again before sealing. A missing or changed manifest aborts the dispatch. Use owner recovery for a durable revocation. A check cannot recall bytes already released or atomically stop an in-flight read. Use a provider that enforces access at the source when that guarantee is required.
 
 ## Review and recovery
 
@@ -51,5 +53,7 @@ Retain the complete dispatcher response, including `adapter_sha256` and any `ext
 - Exit 0 means every required check returned PASS.
 - Exit 1 means FAIL, BLOCKED or outstanding checks. A timeout, malformed response or adapter error yields BLOCKED. Report it without substituting earlier results.
 - Exit 2 means the dispatch could not complete. Discard partial files as evidence. If already claimed, stop prior work and obtain a fresh assignment through authorized owner recovery. A review that stays in QA also issues a fresh assignment. Rerun its full suite set.
+
+The dispatcher closes idle workers' input, terminates stalled workers and waits for exit before removing their private files. It retries transient Windows sharing violations. If exit cannot be confirmed or cleanup still fails, treat the reported temporary directory as sensitive. Verify exit and resolve the lock before authorized removal. No results are sealed on this path.
 
 After a failure or interruption verify that previous work has stopped and pending effects have settled. A stopped process alone cannot establish resource readiness. Keep affected resources blocked until their owner verifies recovery. Restore damaged inputs only within authority from a clean source. For each new assignment obtain a newly approved manifest and recheck all suites, including earlier passes. Never transfer an old approval or verdict.

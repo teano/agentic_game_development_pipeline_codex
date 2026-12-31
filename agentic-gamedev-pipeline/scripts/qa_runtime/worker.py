@@ -18,8 +18,15 @@ def main():
     # No test, adapter code or candidate before dispatch. The trusted adapter
     # digest comes from the launching QA process, never from a job file.
     (adapter_sha,) = sys.argv[1:]
+    # Publish atomically in the unique, empty working directory. EOF cancels
+    # an unassigned worker, including one behind a redirecting venv launcher.
+    pending = Path(".qa-starting")
+    pending.write_bytes(str(os.getpid()).encode("ascii"))
+    pending.replace("ready")
     request_sha = sys.stdin.buffer.read().decode("ascii")
-    job = json.loads(checked(Path.cwd().with_suffix(".job"), request_sha))
+    if not request_sha:
+        return
+    job = json.loads(checked(Path(".qa-request"), request_sha))
     root = Path(job["snapshot"])
     source = checked(root / "adapter.py", adapter_sha)
     files = {path: checked(root / sha, sha) for path, sha in job["files"].items()}

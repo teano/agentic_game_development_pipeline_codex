@@ -123,6 +123,10 @@ def confirm_decision(t, reports, basis, proof_sha):
     require(not t["files"].keys() & basis.keys(), "Candidate is not independent evidence")
     confirmed = _confirm(t, reports, t["checks"], basis)
     t.update(basis=basis, proof_sha=proof_sha)
+    if "contracts" in t:
+        from . import sources
+
+        sources.validate_confirmation(t)
     return confirmed
 
 

@@ -4,7 +4,7 @@ import secrets
 from contextlib import ExitStack
 from copy import deepcopy
 
-from . import batch, history, workflow
+from . import authority, batch, history, workflow
 from .current import Audit, needed
 from .inspection import reconcile_requests
 from .workspace import Rejected, encode, fingerprint, require
@@ -27,9 +27,11 @@ def replay_delivery(run, request_id, sha, body):
     """Check persisted source without consulting today's checkout or evidence."""
     packet = history.record(body)
     require(
-        set(packet) == {"scope", "command", "binding", "explicit", "brief", "issue"},
+        set(packet) - {"permit"} == {"scope", "command", "binding", "explicit", "brief", "issue"},
         "Invalid delivery",
     )
+    if "permit" in packet:
+        history.sha(packet["permit"])
     require(type(packet["explicit"]) is bool, "Invalid source mode")
     if packet["brief"] is not None:
         history.sha(packet["brief"])
@@ -58,11 +60,13 @@ def _binding(ws, state, cmd):
     )
     inputs = []
     if cmd["action"] == "submit":
+        authority.check_paths(ws, cmd["run"], state, workflow.listed(cmd.get("files")))
         inputs.append(workflow.hashes(ws, cmd.get("files")))
     if cmd["action"] == "review":
         for report in workflow.listed(cmd.get("reports")):
             require(isinstance(report, dict), "Invalid report")
             if report.get("files"):
+                authority.check_paths(ws, cmd["run"], state, workflow.listed(report["files"]))
                 inputs.append(workflow.hashes(ws, report["files"]))
     branch = {name: state["tasks"][name] for name in needed(state, [cmd["task"]])}
     return fingerprint([state["approval"], state["plan"], branch, inputs])
@@ -83,6 +87,11 @@ def verify_issued(ws, db, state, run, request_id, key):
         cmd = packet["command"]
         same = fingerprint(workflow.request_body(ws, cmd)) == key
         require(same or not packet["explicit"], "Conflicting saved request ID")
+        if same:
+            pin = authority.enforce(
+                ws, run, cmd["task"], state["tasks"].get(cmd["task"]), cmd["action"], key
+            )
+            require(pin == packet.get("permit"), "Obsolete delivery authority")
         if same and packet["brief"] is not None:
             require(
                 getattr(ws, "decision_basis", None) == packet["brief"],
@@ -116,7 +125,7 @@ def _check_pending(db, cmd, binding, brief):
             raise Rejected(f"Delivery already prepared. Reconcile request {key}")
 
 
-def _store(ws, db, cmd, state, explicit, recorded, brief):
+def _store(ws, db, cmd, state, explicit, recorded, brief, pin):
     run, key = cmd["run"], cmd["request_id"]
     for sha, packet in _versions(ws, db, run, key):
         require(
@@ -124,6 +133,7 @@ def _store(ws, db, cmd, state, explicit, recorded, brief):
             "Original saved by transport. Use reconcile_delivery",
         )
         if encode(packet["command"]) == encode(cmd):
+            require(pin == packet.get("permit"), "Obsolete delivery authority")
             if explicit:
                 require(brief == packet["brief"], "Different decision brief")
             if explicit and not recorded:
@@ -148,6 +158,8 @@ def _store(ws, db, cmd, state, explicit, recorded, brief):
         brief=brief,
         issue=secrets.token_hex(32),
     )
+    if pin is not None:
+        packet["permit"] = pin
     sha = fingerprint(packet)
     history.upgrade(db)
     db.execute("INSERT INTO deliveries VALUES (?,?,?,?)", (run, key, sha, encode(packet)))
@@ -174,6 +186,12 @@ def _save(ws, items, *, explicit, brief=None):
                 prior = workflow.lookup(db, run, key, fingerprint(body))
                 if run not in states:
                     states[run] = workflow.load(db, run)
+                name = cmd["task"]
+                if explicit:
+                    ws.preparing = (run, name)
+                pin = authority.enforce(
+                    ws, run, name, states[run]["tasks"].get(name), cmd["action"], fingerprint(body)
+                )
                 if explicit and not prior:
                     # Check all transition rules without publishing an event,
                     # an acknowledgement, a receipt or a new assignment.
@@ -181,7 +199,7 @@ def _save(ws, items, *, explicit, brief=None):
                     workflow.write(ws, db, fingerprint(body), **body)
                     db.execute("ROLLBACK TO validate_delivery")
                     db.execute("RELEASE validate_delivery")
-                sha = _store(ws, db, cmd, states[run], explicit, prior is not None, brief)
+                sha = _store(ws, db, cmd, states[run], explicit, prior is not None, brief, pin)
                 rows.append(dict(run=run, request_id=key, delivery=sha))
                 if not explicit:
                     items[i] = cmd
@@ -269,9 +287,33 @@ def _reconcile(ws, sources):
     return rows
 
 
+def _public(ws, rows):
+    """Keep the request locator, never return protected command bodies without access."""
+    guarded = [
+        row for row in rows if "permit" in row or not row.get("current", {}).get("access", True)
+    ]
+    if guarded:
+        with ws.connect() as db:
+            states = {}
+            for row in guarded:
+                run, name = row["run"], row["command"]["task"]
+                if run not in states:
+                    states[run] = workflow.load(db, run)
+                task = states[run]["tasks"].get(name)
+                if (
+                    not task
+                    or not row.get("current", {}).get("access", True)
+                    or ("authority" not in task or not authority.access(ws, run, name, task))
+                ):
+                    for field in ("command", "receipt", "current"):
+                        row.pop(field, None)
+                    row.update(access=False, event_current=False)
+    return {"items": rows}
+
+
 def reconcile_delivery(ws, items):
     """Read only. A matching historical receipt can still describe a stale event."""
-    return {"items": _reconcile(ws, _read(ws, items, resume=False))}
+    return _public(ws, _reconcile(ws, _read(ws, items, resume=False)))
 
 
 def _authorize(inputs, source, approval):
@@ -317,14 +359,19 @@ def resume_delivery(ws, items):
                     )
                     with ExitStack() as stack:
                         inputs = batch.HeldInputs(ws, stack)
-                        _authorize(inputs, row, ref["approval"])
                         state = workflow.load(db, row["run"])
+                        name = cmd["task"]
+                        pin = authority.enforce(
+                            inputs, row["run"], name, state["tasks"].get(name), cmd["action"], key
+                        )
+                        require(pin == row.get("permit"), "Obsolete delivery authority")
+                        authority.check_paths(ws, row["run"], state, [ref["approval"]])
+                        _authorize(inputs, row, ref["approval"])
                         require(
                             _binding(inputs, state, cmd) == row["binding"],
                             "Changed delivery inputs",
                         )
-                        name = cmd["task"]
-                        audit = Audit(inputs, state, workflow.summary, [name])
+                        audit = Audit(inputs, state, workflow.summary, [name], run=row["run"])
                         require(
                             name not in audit.affected and not audit.blocked[name], "Stale delivery"
                         )
@@ -338,4 +385,4 @@ def resume_delivery(ws, items):
     rows = _reconcile(ws, sources)
     for i, message in errors.items():
         rows[i]["error"] = message
-    return {"items": rows}
+    return _public(ws, rows)

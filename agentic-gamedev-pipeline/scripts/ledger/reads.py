@@ -57,7 +57,7 @@ def _views(inputs, db, run, queries):
             targets.update(names)
         selections.append((query, names))
 
-    audit = Audit(inputs, state, workflow.summary, None if full else targets)
+    audit = Audit(inputs, state, workflow.summary, None if full else targets, run=run)
 
     @cache
     def card(name):

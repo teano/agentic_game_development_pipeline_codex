@@ -4,7 +4,7 @@ import base64
 from contextlib import ExitStack, contextmanager
 from typing import NamedTuple
 
-from . import workflow
+from . import authority, workflow
 from .batch import HeldInputs
 from .current import Audit, needed
 from .history import manifest as validate_manifest
@@ -78,6 +78,12 @@ def _read(ws, run, task, rev, generation, *, capture=False, expected=_MISSING, m
                 "Stale snapshot request",
             )
             require(expected is _MISSING or pin == expected, "Wrong input snapshot_sha")
+            # A repairing target is not among the suppliers. Check both sides
+            # before opening any file, including for a manifest-only request.
+            if any("authority" in t for t in state["tasks"].values()):
+                for name, t in (sources | {task: target}).items():
+                    require(authority.status(inputs, run, name, t), "No current authority")
+                    authority.check_paths(inputs, run, state, authority.paths(t), exclude=name)
             files = {}
             for t in sources.values():
                 # The 500 path limit is per candidate. Large unions stay in manifest mode.
@@ -86,7 +92,7 @@ def _read(ws, run, task, rev, generation, *, capture=False, expected=_MISSING, m
             require(manifest is _MISSING or manifest == files, "Different snapshot manifest")
             frozen = capture_files(inputs, files) if capture else ()
             # A repair may legitimately have changed its old output. Audit suppliers only.
-            audit = Audit(inputs, state, workflow.summary, sources)
+            audit = Audit(inputs, state, workflow.summary, sources, run=run)
             require(audit.plan_current and not audit.affected, "Stale snapshot inputs or proof")
     info = dict(
         run=run,

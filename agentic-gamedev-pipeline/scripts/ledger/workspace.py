@@ -1,5 +1,6 @@
 """Project scope, evidence and durable ledger state for one checkout."""
 
+import errno
 import hashlib
 import json
 import os
@@ -38,6 +39,24 @@ class Rejected(ValueError):
 def require(ok, message):
     if not ok:
         raise Rejected(message)
+
+
+def busy(error):
+    return getattr(error, "sqlite_errorcode", 0) & 255 == sqlite3.SQLITE_BUSY
+
+
+def _begin(db, write, timeout):
+    # Split the lock budget across three attempts. Only retry before handing the
+    # transaction to the caller. Never re-enter a transition or repeat COMMIT.
+    for attempt in range(3):
+        try:
+            db.execute("PRAGMA synchronous=FULL")
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            break
+        except sqlite3.OperationalError as err:
+            if attempt == 2 or not busy(err) or db.in_transaction:
+                raise
+    db.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
 
 
 def excluded(name):
@@ -88,6 +107,7 @@ def normalize(value):
 
 class Workspace:
     input_errors = (ValueError, OSError)
+    lock_timeout = 30
 
     def __init__(
         self,
@@ -173,7 +193,12 @@ class Workspace:
         parts = rel.split("/")
         for i, part in enumerate(parts):
             p = p / part
-            info = p.lstat()
+            try:
+                info = p.lstat()
+            except OSError as err:
+                if err.errno == errno.ENAMETOOLONG or getattr(err, "winerror", None) in (123, 206):
+                    raise Rejected("Invalid or overlong path component") from err
+                raise
             # lstat rejects symlinks by type and Windows junctions by attribute.
             require(
                 not hidden_or_link(info) and not stat.S_ISLNK(info.st_mode),
@@ -238,14 +263,13 @@ class Workspace:
             self.project_storage.check(self.store)
         storage.check_database(self.store)
         uri = (self.store / storage.DATABASE).as_uri() + "?mode=rw"
-        db = sqlite3.connect(uri, uri=True, timeout=30, isolation_level=None)
+        db = sqlite3.connect(uri, uri=True, timeout=self.lock_timeout / 3, isolation_level=None)
         db.row_factory = sqlite3.Row
         try:
             db.execute("PRAGMA foreign_keys=ON")
-            db.execute("PRAGMA synchronous=FULL")
             if not write:
                 db.execute("PRAGMA query_only=ON")
-            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            _begin(db, write, self.lock_timeout)
             version = verify(db)
             yield db
             if transition and db.total_changes:

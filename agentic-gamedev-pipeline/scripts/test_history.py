@@ -8,8 +8,9 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
-from ledger import operations
+from ledger import history, operations
 from ledger.history import checksum, validate_history
 from ledger.workspace import Workspace, encode
 
@@ -161,6 +162,57 @@ class HistoryTests(unittest.TestCase):
         self.db.write_bytes(b"")
         self.cli("plan_get_active", encode(dict(run="r")))
         self.assertEqual(self.db.read_bytes(), b"")
+
+    def test_first_extended_run_is_atomic_and_fences_old_writers(self):
+        step = dict(id="t", goal="test", checks=["check"])
+        step["authority"] = dict(provider="factory", recipient="service")
+        command = dict(
+            run="guarded", request_id="open", role="owner", action="open",
+            note="approved", steps=[step],
+        )
+        before = self.db.read_bytes()
+        seal = history.seal
+
+        def stop(db, version):
+            seal(db, version)
+            self.assertEqual(history.schema_version(db), 5)
+            raise InterruptedError()
+
+        with patch.object(history, "seal", stop), self.assertRaises(InterruptedError):
+            self.change(**command)
+        self.assertEqual(before, self.db.read_bytes())
+        opened = self.change(**command)
+        self.assertEqual(self.change(**command)["receipt"], opened)
+        self.change("r", "next", "owner", "recover", "t", 2, 2, note="unrelated")
+        with self.ws.connect() as db:
+            self.assertEqual(history.schema_version(db), 5)
+            validate_history(db)
+        self.damage("PRAGMA user_version=4")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            self.op["handoffs"]("r")
+
+    def test_import_preserves_contract_fence_and_prior_receipts(self):
+        self.legacy()
+        spec = dict(
+            cases=["case"], expected=[0], reviewer="reader",
+            primary="observations.json", review="findings.json",
+        )
+        step = dict(id="s", goal="test", checks=["check"], contracts={"check": spec})
+        self.change("structured", "init", "owner", "open", steps=[step], note="approved")
+        old = self.db.rename(self.db.with_name("pipeline.sqlite3"))
+        original = old.read_bytes()
+        ws = Workspace(self.root, self.root.parent / "import", migrate=True, legacy_dir=self.cache)
+        self.assertEqual(old.read_bytes(), original)
+        with ws.connect() as db:
+            self.assertEqual(history.schema_version(db), 5)
+            validate_history(db)
+        replay = operations(ws)["plan_update_step"]("r", "write", "dev", "begin", "t")
+        self.assertTrue(replay["replay"])
+        with closing(sqlite3.connect(old)) as db, db:
+            db.execute("PRAGMA user_version=4")
+            db.execute("UPDATE integrity SET digest=?", (checksum(db, 4),))
+        with self.assertRaisesRegex(ValueError, "history"):
+            Workspace(self.root, self.root.parent / "bad", migrate=True, legacy_dir=self.cache)
 
     def test_raw_write_cannot_replace_checksum(self):
         with self.assertRaises(ValueError), self.ws.connect(True) as db:

@@ -1,7 +1,9 @@
 """Recheck the live inputs and proof of each relevant predecessor once per operation."""
 
+from . import authority
 from .assignment import check_scope
 from .manifest import complete, shared_conflict
+from .workspace import Rejected
 
 
 def unscoped(state):
@@ -45,8 +47,11 @@ def needed(state, targets):
 class Audit:
     """Topological plan order also bounds this scan for diamond-shaped graphs."""
 
-    def __init__(self, ws, state, summary, targets=None, detail_for=None):
+    def __init__(self, ws, state, summary, targets=None, detail_for=None, *, run):
+        self.run = run
+        self.permissions = {}
         tasks = state["tasks"]
+        guarded = any("authority" in t for t in tasks.values())
         order = state["order"]
         if targets is not None:
             selected = needed(state, targets)
@@ -72,9 +77,24 @@ class Audit:
             check_scope(task, ws.key)
             if legacy_hold(task):
                 self.legacy.add(name)
-            self.inputs[name] = current(ws, task)
-            self.basis[name] = valid(ws, task.get("basis", {}))
-            self.checks[name] = summary(ws, task, detail=name == detail_for)
+            access = proceed = True
+            if "authority" in task:
+                access, proceed = authority.permissions(ws, run, name, task)
+            if guarded and access:
+                try:
+                    authority.check_paths(ws, run, state, authority.paths(task), exclude=name)
+                except Rejected:
+                    access = proceed = False
+            if not access or "authority" in task:
+                self.permissions[name] = dict(access=access, authority_current=proceed)
+                if access:
+                    self.permissions[name].update(authority.identity(ws, run, name))
+            self.inputs[name] = access and current(ws, task)
+            self.basis[name] = access and valid(ws, task.get("basis", {}))
+            self.checks[name] = (
+                summary(ws, task, detail=name == detail_for)
+                if access else dict.fromkeys(task["checks"], "UNAVAILABLE")
+            )
             causes = set()
             blocked = []
             for parent in task["after"]:
@@ -85,7 +105,7 @@ class Audit:
             statuses = {
                 v["status"] if isinstance(v, dict) else v for v in self.checks[name].values()
             }
-            if task["phase"] in ("QA", "HOLD", "ACCEPTED") and (
+            if not proceed or task["phase"] in ("QA", "HOLD", "ACCEPTED") and (
                 not self.inputs[name]
                 or not self.basis[name]
                 or "STALE" in statuses
@@ -121,8 +141,21 @@ class Audit:
             affected=self.affected,
         )
 
+    def redact(self, row):
+        """Retain routing and reconciliation IDs only, including for historical events."""
+        if not self.permissions.get(row.get("task"), {}).get("access", True):
+            visible = {
+                "run", "task", "seq", "rev", "generation", "phase", "recipient",
+                "acknowledged", "current",
+            }
+            for key in row.keys() - visible:
+                del row[key]
+            row["access"] = False
+
     def annotate(self, row):
         name = row["task"]
+        self.redact(row)
+        row.update(self.permissions.get(name, {}))
         row.update(
             blocked_by=self.blocked[name],
             stale=name in self.stale,
@@ -130,7 +163,9 @@ class Audit:
         )
         if name in self.legacy_acceptances:
             row["legacy_acceptance"] = True
-        if self.invalid_suppliers.intersection(row["blocked_by"]):
+        if not row.get("authority_current", True):
+            row["next"] = "reconcile authority and external outcome"
+        elif self.invalid_suppliers.intersection(row["blocked_by"]):
             row["next"] = "recheck legacy prerequisites or start a new authorized run with areas"
         elif row["blocked_by"]:
             row["next"] = "reconcile prerequisites"
