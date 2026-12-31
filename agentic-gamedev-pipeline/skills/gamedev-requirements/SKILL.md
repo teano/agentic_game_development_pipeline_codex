@@ -9,7 +9,7 @@ Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.m
 
 ## Refactoring assignment
 
-Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Own the interview and the single draft, including the technical sections for a broad survey. Ground it in the actual project and applicable rules. Retain the user's wording for material limits. Reconcile specialist findings directly and [resolve material gaps](../gamedev-review/references/survey.md#challenge-a-gap) with the stage owner. Incorporate actual replies in place. Return the checked version or its locator, key decisions, risks and open questions to the stage owner. Do not approve the plan or start execution.
+Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Own the interview and save the single draft for every assignment, including plan-only work, wherever writing is permitted. Add technical sections for a broad survey. Ground it in the actual project and applicable rules. Retain the user's wording for material limits. Reconcile specialist findings directly and [resolve material gaps](../gamedev-review/references/survey.md#challenge-a-gap) with the stage owner. Incorporate actual replies in place. Return the checked version or its locator, key decisions, risks and open questions to the stage owner. Do not approve the plan or start execution.
 
 ## Feature requirements
 

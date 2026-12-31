@@ -30,7 +30,8 @@ def mismatches(pair, total):
 
 def machine_result(facts, status):
     require(
-        isinstance(facts, dict) and set(facts) in (COUNTS, COUNTS | PAIR),
+        isinstance(facts, dict)
+        and set(facts) in (COUNTS, COUNTS | PAIR, COUNTS | PAIR | {"assignment", "cases"}),
         "Expected total and failed, optionally with both expected and actual",
     )
     total, failed = facts["total"], facts["failed"]

@@ -11,7 +11,7 @@ def valid(ws, files):
     try:
         # A case-only rename changes the candidate even if Windows still opens the old path.
         return all(ws.hash_file(p) == v for p, v in files.items())
-    except (ValueError, OSError):
+    except ws.input_errors:
         return False
 
 
@@ -20,7 +20,7 @@ def current(ws, task):
         return False
     try:
         complete(ws, task, task["files"])
-    except (ValueError, OSError):
+    except ws.input_errors:
         return False
     return valid(ws, task["files"])
 
@@ -45,6 +45,7 @@ class Audit:
             order = [name for name in order if name in needed]
         self.plan_current = valid(ws, state["plan"])
         self.inputs = {}
+        self.basis = {}
         self.checks = {}
         self.stale = []
         self.affected = []
@@ -57,6 +58,7 @@ class Audit:
             if legacy_hold(task):
                 self.legacy.add(name)
             self.inputs[name] = current(ws, task)
+            self.basis[name] = valid(ws, task.get("basis", {}))
             self.checks[name] = summary(ws, task, detail=name == detail_for)
             causes = set()
             blocked = []
@@ -70,6 +72,7 @@ class Audit:
             }
             if task["phase"] in ("QA", "HOLD", "ACCEPTED") and (
                 not self.inputs[name]
+                or not self.basis[name]
                 or "STALE" in statuses
                 or task["phase"] == "ACCEPTED"
                 and statuses != {"PASS"}
@@ -111,3 +114,5 @@ class Audit:
             row["next"] = "return for retest and new review of legacy proof"
         elif not self.plan_current or row["stale"]:
             row["next"] = "reconcile changed plan, inputs or evidence"
+        elif row["phase"] in ("QA", "HOLD") and "assignment" not in row:
+            row["next"] = "owner recover to issue a fresh QA assignment"

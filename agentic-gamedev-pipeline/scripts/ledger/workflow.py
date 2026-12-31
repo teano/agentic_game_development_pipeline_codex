@@ -4,11 +4,14 @@ import json
 import os
 import re
 from collections import Counter
+from contextlib import ExitStack
+from copy import deepcopy
 
+from . import assignment
 from .current import Audit, legacy_hold, unscoped, valid
 from .current import current as inputs_current
 from .manifest import check_shared, complete, inventory
-from .workspace import encode, fingerprint, normalize, require
+from .workspace import Rejected, encode, fingerprint, normalize, require
 
 ROUTES = {
     "READY": "dev",
@@ -70,7 +73,8 @@ def build_plan(ws, approval, steps, plan="", plan_sha=""):
     tasks = {}
     for entry in listed(steps):
         require(
-            isinstance(entry, dict) and set(entry) <= {"id", "goal", "after", "checks", "areas"},
+            isinstance(entry, dict)
+            and set(entry) <= {"id", "goal", "after", "checks", "areas", "suites"},
             "Invalid plan entry",
         )
         name = token(entry.get("id"))
@@ -97,6 +101,7 @@ def build_plan(ws, approval, steps, plan="", plan_sha=""):
             note="",
             attempt=0,
         )
+        assignment.configure(tasks[name], entry)
         if ws is not None and areas:
             tasks[name]["baseline"] = inventory(ws, tasks[name]["areas"], opening=True)
     return dict(
@@ -142,11 +147,35 @@ def item(state, name):
     return dict(
         task=name,
         trial=t.get("trial", ""),
+        **assignment.fields(t),
         **{k: t[k] for k in ("rev", "phase", "generation", "candidate", "note", "attempt")},
         recipient=ROUTES[t["phase"]],
         next="wait for dependencies" if blocked else ACTIONS[t["phase"]],
         blocked_by=blocked,
     )
+
+
+def card(state, name, audit, detail=False):
+    row = item(state, name)
+    t = state["tasks"][name]
+    row["goal"] = t["goal"]
+    if t["phase"] == "HOLD":
+        row["proof_sha"] = fingerprint(t["proof"])
+    audit.annotate(row)
+    if detail:
+        row["recovery"] = t.get("recovery", "")
+        row.update(
+            areas=t["areas"],
+            checks=t["checks"][:12],
+            check_count=len(t["checks"]),
+            files=list(t["files"])[:10],
+            file_count=len(t["files"]),
+            current=audit.inputs[name],
+            evidence=dict(Counter(audit.checks[name].values())),
+        )
+    if detail and "basis" in t:
+        row["basis_current"] = audit.basis[name]
+    return row
 
 
 def active(ws, run, task="", limit=5, offset=0):
@@ -164,24 +193,7 @@ def active(ws, run, task="", limit=5, offset=0):
                 if state["tasks"][name]["phase"] != "ACCEPTED" and not audit.blocked[name]
             ]
         )
-        rows = []
-        for name in names[offset : offset + limit]:
-            row = item(state, name)
-            t = state["tasks"][name]
-            row["goal"] = t["goal"]
-            audit.annotate(row)
-            if task:
-                row["recovery"] = t.get("recovery", "")
-                row.update(
-                    areas=t["areas"],
-                    checks=t["checks"][:12],
-                    check_count=len(t["checks"]),
-                    files=list(t["files"])[:10],
-                    file_count=len(t["files"]),
-                    current=audit.inputs[name],
-                    evidence=dict(Counter(audit.checks[name].values())),
-                )
-            rows.append(row)
+        rows = [card(state, name, audit, bool(task)) for name in names[offset : offset + limit]]
         return dict(
             run=run,
             seq=state["seq"],
@@ -207,11 +219,11 @@ def summary(ws, t, detail=False, offset=0, limit=500):
             if "machine" in proof:
                 try:
                     facts, text = validate_receipt(
-                        ws, refs, t["candidate"], check, status, t["trial"]
+                        ws, refs, t["candidate"], check, status, t["trial"], t
                     )
                     if text != proof["observation"] or encode(facts) != encode(proof["machine"]):
                         status = "STALE"
-                except (ValueError, OSError):
+                except ws.input_errors:
                     status = "STALE"
             else:
                 for p, sha in refs.items():
@@ -253,7 +265,7 @@ def validate_proof(ws, t, observed, reports):
         record = dict(status=r["status"], files=files)
         if verdict and machine:
             require(r.get("automated", True), "JSON evidence requires automated review")
-            facts, text = validate_receipt(ws, files, observed, key, r["status"], t["trial"])
+            facts, text = validate_receipt(ws, files, observed, key, r["status"], t["trial"], t)
             if "observation" in r:
                 check_observation(r["observation"], facts)
             record.update(machine=facts, observation=short(text))
@@ -264,6 +276,7 @@ def validate_proof(ws, t, observed, reports):
                 allowed |= PAIR
                 record["manual"] = {k: r[k] for k in PAIR}
                 validate_record(record)
+        assignment.verify_report(t, key, r, record, allowed)
         require(set(r) <= allowed, "Unexpected check result fields")
         proof[key] = record
     return proof
@@ -277,7 +290,7 @@ def unique_fields(pairs):
     return result
 
 
-def validate_receipt(ws, files, observed, key, status, trial):
+def validate_receipt(ws, files, observed, key, status, trial, t):
     from .proof import machine_result
 
     require(len(files) == 1, "Expected exactly one machine receipt")
@@ -287,8 +300,8 @@ def validate_receipt(ws, files, observed, key, status, trial):
     require(actual_sha == sha, "Evidence changed during inspection")
     try:
         obj = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
-    except RecursionError as err:
-        raise ValueError("Invalid nested receipt") from err
+    except (RecursionError, ValueError) as err:
+        raise Rejected(f"Invalid test receipt: {err}") from err
     require(
         isinstance(obj, dict)
         and obj.pop("id", None) == key
@@ -297,21 +310,41 @@ def validate_receipt(ws, files, observed, key, status, trial):
         and obj.pop("completed", None) is True,
         "Incomplete or inconsistent test receipt",
     )
+    assignment.verify_receipt(ws, t, key, obj)
     return obj, machine_result(obj, status)
 
 
-def apply(ws, db, run, state, name, role, action, rev, generation, note, files, observed, reports):
+def apply(
+    ws,
+    db,
+    run,
+    state,
+    name,
+    role,
+    action,
+    rev,
+    generation,
+    note,
+    files,
+    observed,
+    reports,
+    basis,
+    trial,
+    proof_sha,
+):
     require(name in state["tasks"], "Unknown task")
     t = state["tasks"][name]
     require((t["rev"], t["generation"]) == (rev, generation), "Stale revision or generation")
     audit = Audit(ws, state, summary, t["after"])
     require(audit.plan_current and not prerequisites(state, t), "Plan changed or task blocked")
     if audit.stale:
-        raise ValueError(
+        raise Rejected(
             f"Stale prerequisite {audit.stale[0]}, task blocked. Restore the accepted inputs "
             "and proof or recheck the affected work together in a new authorized run"
         )
     phase = t["phase"]
+    reviewed = assignment.reviewed(t) if action == "review" else {}
+    assignment.guard(t, action, reports)
     require(
         role in {"owner", "qa", "dev"} and (phase != "ACCEPTED" or action == "return"),
         "Invalid role or completed task",
@@ -329,6 +362,7 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
                 "Dependent work has started. Reconcile in a new authorized run",
             )
             t["generation"] += 1
+        t.pop("basis", None)
         t.update(phase="REPAIR", note=short(note))
     elif action == "recover":
         require(role == "owner", "Only owner may replace a stopped participant")
@@ -373,6 +407,9 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
         elif action == "accept" and phase == "HOLD":
             from .proof import confirm_manual
 
+            require(trial and trial == t["trial"], "Owner must supply the current trial")
+            if basis is not None or proof_sha is not None:
+                require(proof_sha == fingerprint(t["proof"]), "Missing or stale proof_sha")
             require(not legacy_hold(t), "Return for retest and new review of legacy proof")
             confirmed = confirm_manual(t, reports)
             check_shared(state, t["files"])
@@ -382,21 +419,31 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
                 and set(summary(ws, t).values()) == {"PASS"},
                 "Invalid candidate or stale proof",
             )
+            if basis is not None:
+                for path, sha in basis.items():
+                    require(
+                        ws.hash_file(path) == sha and ws.path(path).stat().st_size,
+                        f"Changed or empty decision basis: {path}",
+                    )
+                t["basis"] = basis
             t.update(phase="ACCEPTED", note=short(note))
         else:
-            raise ValueError("Unsupported transition")
-    if action in ("submit", "retest"):
-        t["trial"] = fingerprint([run, name, t["candidate"], t["attempt"]])
+            raise Rejected("Unsupported transition")
     t["rev"] += 1
+    assignment.issue(ws, run, name, t, action, phase)
     state["seq"] += 1
     event = item(state, name)
+    if action == "accept" and basis is not None:
+        event["basis"] = basis
     if action == "accept" and confirmed:
         event["confirmed"] = confirmed
     event.update(seq=state["seq"], action=action, actor=role)
     if action == "recover":
         event["recovery"] = t["recovery"]
     if action == "review":
-        event["checks"] = t["proof"]
+        event["checks"] = proof
+        if t["phase"] == "QA":
+            event.update(reviewed)
     if action == "submit":
         event["inputs"] = t["files"]
     db.execute(
@@ -404,6 +451,9 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
         (run, state["seq"], name, encode(event), int(not event["recipient"])),
     )
     return item(state, name)
+
+
+_MISSING = object()
 
 
 def change(
@@ -423,88 +473,164 @@ def change(
     plan="",
     event=0,
     plan_sha="",
+    *,
+    trial=_MISSING,
+    basis=_MISSING,
+    proof_sha=_MISSING,
 ):
-    body = {k: v for k, v in locals().items() if k != "ws"}
-    token(run)
-    token(request_id)
+    body = request_body(ws, {k: v for k, v in locals().items() if k != "ws"})
+    with ExitStack() as stack:
+        inputs = ws
+        verify = None
+        if action == "accept":
+            from .batch import HeldInputs
+
+            body = deepcopy(body)
+            # Register this stack before the transaction. Later file opens must
+            # outlive the connection's final checks and SQLite commit.
+            inputs = HeldInputs(ws, stack.enter_context(ExitStack()))
+            verify = inputs.verify
+        key = fingerprint(body)
+        db = stack.enter_context(ws.connect(True, transition=True, before_commit=verify))
+        prior = lookup(db, run, request_id, key)
+        if prior:
+            state = load(db, run)
+            return replay(state, task, prior, Audit(ws, state, summary))
+        return write(inputs, db, key, **body)
+
+
+def request_body(ws, params):
+    """Match the original single-command fingerprint, including all default arguments."""
+    from inspect import signature
+
+    try:
+        bound = signature(change).bind(ws, **params)
+    except TypeError as err:
+        raise Rejected(str(err)) from err
+    bound.apply_defaults()
+    body = bound.arguments
+    del body["ws"]
+    token(body["run"])
+    token(body["request_id"])
     require(
-        all(type(n) is int and 0 <= n < 2**63 for n in (rev, generation, event)),
+        all(
+            type(n) is int and 0 <= n < 2**63
+            for n in (body["rev"], body["generation"], body["event"])
+        ),
         "Invalid revision, generation or event",
     )
-    key = fingerprint(body)
-    with ws.connect(True, transition=True) as db:
-        prior = db.execute(
-            "SELECT * FROM requests WHERE run=? AND id=?", (run, request_id)
-        ).fetchone()
-        if prior:
-            require(prior["hash"] == key, "Conflicting request ID")
-            state = load(db, run)
-            audit = Audit(ws, state, summary)
-            current = item(state, task) if task else None
-            if current:
-                audit.annotate(current)
-            return dict(
-                replay=True,
-                receipt=json.loads(prior["result"]),
-                current_seq=state["seq"],
-                current=current,
-                **audit.status(),
-            )
-        if action == "open":
-            require(
-                role == "owner"
-                and not db.execute("SELECT 1 FROM runs WHERE id=?", (run,)).fetchone(),
-                "Owner must choose a fresh run ID",
-            )
-            state = build_plan(ws, note, steps, plan, plan_sha)
-            result = {"tasks": len(state["order"])}
+    # Omit new fields entirely on old command bodies, including old accept replays.
+    for field in ("trial", "basis", "proof_sha"):
+        if body[field] is _MISSING:
+            del body[field]
         else:
-            state = load(db, run)
-            if action == "ack":
-                row = db.execute(
-                    "SELECT body,acked FROM events WHERE run=? AND seq=?", (run, event)
-                ).fetchone()
-                require(row and not row["acked"], "Unknown or already acknowledged delivery")
-                message = json.loads(row[0])
-                t = item(state, task)
-                require(
-                    message["task"] == task
-                    and role == message["recipient"]
-                    and role in ROUTES.values()
-                    and (rev, generation)
-                    == (t["rev"], t["generation"])
-                    == (message["rev"], message["generation"]),
-                    "Wrong or obsolete delivery",
-                )
-                audit = Audit(ws, state, summary, [task])
-                require(
-                    task not in audit.affected and not audit.blocked[task],
-                    "Stale delivery. Reconcile plan, inputs and proof",
-                )
-                db.execute("UPDATE events SET acked=1 WHERE run=? AND seq=?", (run, event))
-                result = {"acknowledged": event}
-            else:
-                result = apply(
-                    ws,
-                    db,
-                    run,
-                    state,
-                    task,
-                    role,
-                    action,
-                    rev,
-                    generation,
-                    note,
-                    files,
-                    observed,
-                    reports,
-                )
-        db.execute("INSERT OR REPLACE INTO runs VALUES(?,?)", (run, encode(state)))
-        result.update(run=run, seq=state["seq"])
-        if missing := unscoped(state):
-            result["unscoped"] = missing
-        db.execute("INSERT INTO requests VALUES(?,?,?,?)", (run, request_id, key, encode(result)))
-        return result
+            require(body["action"] == "accept", f"{field} is only valid for acceptance")
+    if "basis" in body:
+        from .history import manifest
+
+        require(manifest(body["basis"]), "Expected decision basis for acceptance")
+    return body
+
+
+def lookup(db, run, request_id, key):
+    prior = db.execute("SELECT * FROM requests WHERE run=? AND id=?", (run, request_id)).fetchone()
+    require(not prior or prior["hash"] == key, "Conflicting request ID")
+    return prior
+
+
+def replay(state, task, prior, audit):
+    current = item(state, task) if task else None
+    if current:
+        audit.annotate(current)
+    return dict(
+        replay=True,
+        receipt=json.loads(prior["result"]),
+        current_seq=state["seq"],
+        current=current,
+        **audit.status(),
+    )
+
+
+def write(
+    ws,
+    db,
+    key,
+    run,
+    request_id,
+    role,
+    action,
+    task,
+    rev,
+    generation,
+    note,
+    files,
+    observed,
+    reports,
+    steps,
+    plan,
+    event,
+    plan_sha,
+    basis=None,
+    trial=None,
+    proof_sha=None,
+):
+    if action == "open":
+        require(
+            role == "owner" and not db.execute("SELECT 1 FROM runs WHERE id=?", (run,)).fetchone(),
+            "Owner must choose a fresh run ID",
+        )
+        state = build_plan(ws, note, steps, plan, plan_sha)
+        result = {"tasks": len(state["order"])}
+    else:
+        state = load(db, run)
+        if action == "ack":
+            row = db.execute(
+                "SELECT body,acked FROM events WHERE run=? AND seq=?", (run, event)
+            ).fetchone()
+            require(row and not row["acked"], "Unknown or already acknowledged delivery")
+            message = json.loads(row[0])
+            t = item(state, task)
+            require(
+                message["task"] == task
+                and role == message["recipient"]
+                and role in ROUTES.values()
+                and (rev, generation)
+                == (t["rev"], t["generation"])
+                == (message["rev"], message["generation"]),
+                "Wrong or obsolete delivery",
+            )
+            audit = Audit(ws, state, summary, [task])
+            require(
+                task not in audit.affected and not audit.blocked[task],
+                "Stale delivery. Reconcile plan, inputs and proof",
+            )
+            db.execute("UPDATE events SET acked=1 WHERE run=? AND seq=?", (run, event))
+            result = {"acknowledged": event}
+        else:
+            result = apply(
+                ws,
+                db,
+                run,
+                state,
+                task,
+                role,
+                action,
+                rev,
+                generation,
+                note,
+                files,
+                observed,
+                reports,
+                basis,
+                trial,
+                proof_sha,
+            )
+    db.execute("INSERT OR REPLACE INTO runs VALUES(?,?)", (run, encode(state)))
+    result.update(run=run, seq=state["seq"])
+    if missing := unscoped(state):
+        result["unscoped"] = missing
+    db.execute("INSERT INTO requests VALUES(?,?,?,?)", (run, request_id, key, encode(result)))
+    return result
 
 
 def events(ws, run, role="", after=0, limit=10, detail=False):
@@ -531,6 +657,7 @@ def events(ws, run, role="", after=0, limit=10, detail=False):
                 entry.pop("checks", None)
                 entry.pop("confirmed", None)
                 entry.pop("inputs", None)
+                entry.pop("basis", None)
             out.append(entry)
             if len(out) == limit:
                 break

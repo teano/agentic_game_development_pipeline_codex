@@ -2,7 +2,7 @@
 
 Read this reference to locate the project and artifacts, consume an approved source, record approval or hand off work. Apply the [chat boundary](#chat-boundary) to all stages. Bounded workers use the project and artifact locators relevant to their assignment.
 
-For [refactoring](../../gamedev-refactoring/SKILL.md) apply the shared checkout, authority and handoff rules to its [decision plan](../../gamedev-refactoring/references/plan.md#decision-plan). Only for a chat-only refactoring plan, the exact plan message and actual confirmation with scope and authority replace file paths, hashes and a sibling approval record for that plan. Recover both before resuming execution. Feature artifact gates still apply to any accompanying feature.
+For [refactoring](../../gamedev-refactoring/SKILL.md) apply the shared checkout, authority and handoff rules to its [decision plan](../../gamedev-refactoring/references/plan.md#decision-plan). Only when writes are forbidden or no destination is permitted, the exact plan message and actual confirmation with scope and authority replace file paths, hashes and a sibling approval record for that plan. Recover both before resuming execution. Feature artifact gates still apply to any accompanying feature.
 
 ## Resolve the real inputs
 
@@ -71,6 +71,8 @@ On a material change, update the existing handoff once. Keep the current target,
 After a topic switch or compaction in this root, reconcile that state with the current request before dependent action. Keep eligible leads and same-task owners, respect fresh-role requirements and leave completed work closed. Resolve only the missing authority with its owner. Do not revive transferred rights or reuse handles across the [chat boundary](#chat-boundary).
 
 ## Short stage handoff
+
+For a returning or replacement worker, give a current role-specific summary. Bind it to this chat, recipient and return route, assignment revision, active candidate and attempt, actual permissions and obligations. Preserve all exceptions, including unrun or blocked cases beyond the first page. Distinguish delivery from acknowledgement and historical results from current state. Confirm live authority and the latest assignment before acting. Rebuild stale summaries from primary records. On a return name the exact path or check, expected and actual observation, evidence, next action and responsible recipient. If the cause is uncertain, route it for diagnosis before requesting a fix.
 
 For a resolved investigation pass the decision, versioned source and what could invalidate it. Give the relevant section to engineering and QA with its shared constraints, original acceptance criteria and affected consumers. Expand only for missing context or a conflicting observation. If relevant include a [scoped map reference](project-mcp.md#reuse-a-map-result) instead of repeating a large dump. The recipient checks currency and any contested facts. A link does not replace original acceptance criteria, independent verification or the chat boundary.
 

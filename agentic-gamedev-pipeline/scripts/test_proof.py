@@ -80,6 +80,7 @@ class ProofTests(Fixture):
             "counter",
             3,
             note="decision",
+            trial=self.trial,
             observed=self.candidate,
             reports=reports,
         )

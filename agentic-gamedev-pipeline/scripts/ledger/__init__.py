@@ -2,9 +2,13 @@
 
 from functools import partial
 
-from . import workflow
+from . import batch, inspection, workflow
 
 OPERATIONS = {
+    "inspect_tasks": inspection.inspect_tasks,
+    "role_inbox": inspection.role_inbox,
+    "reconcile_requests": inspection.reconcile_requests,
+    "batch_update": batch.batch_update,
     "plan_get_active": workflow.active,
     "plan_update_step": workflow.change,
     "handoffs": workflow.events,

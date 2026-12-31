@@ -45,11 +45,23 @@ When a changed path depends on initialization, storage or an external result, in
 
 Before an action that can change state, including startup, identify the effective profile, write destinations, pending saves and external effects. Use disposable data and isolate writes from real local and remote records. Enforce separation at the write boundary where available. After selecting a copy, reconnecting or switching targets, confirm the effective destination from independent runtime state or a verified write barrier before allowing input. A successful selection command proves only that the request was accepted. Never queue a potentially writing action behind setup unless it stops on failed verification. If startup itself can write, establish protection before launching. A backup or matching local hash cannot prevent an external write. Keep protection through retries, the last normal entry and cleanup. If isolation is uncertain, skip the unsafe action, report the gap and continue safe checks.
 
+### Reserve shared resources
+
+Grant the current attempt its required exclusive resources together. Include affected runners, devices, licenses and writable paths. Resolve aliases and parent/child overlaps. Serialize uncertain conflicts. Never hold part of a set while waiting for the rest. Run disjoint work concurrently within capacity. Keep one writer per checkout.
+
+For a lease, check the live owner, generation, scope, token and expiry before use. Reject stale actions, including renewal and release. On timeout or expiry, start no new operation. Neither event proves termination or releases a resource. [Recover](#plan-recovery) before transfer.
+
 ### Plan recovery
 
 Before intrusive work preserve a small recovery record outside the test process in the existing handoff or evidence area. Identify the owner, resource, relevant baseline, owned changes, pending jobs and safe recovery method. Share its location with the coordinator responsible for recovery. For author work, including direct QA returns, this is the engineering coordinator. For independent checks it is QA Lead or the direct stage owner when no lead is required.
 
-On interruption or worker loss that coordinator arranges authorized recovery. If the coordinator is lost, the stage owner arranges it. Exclude competing control first. A designated successor may safely stop only positively identified test jobs within existing authority. Confirm termination and reconcile pending operations before further changes. Unknown ownership, a timeout or a blocked cleanup grants no authority to stop, delete or bypass restrictions. Preserve concurrent changes. Never roll back unrelated user work.
+On interruption or worker loss that coordinator arranges authorized recovery. If the coordinator is lost, the stage owner arranges it. Exclude competing control first. A designated successor may safely stop only positively identified test jobs within existing authority. Confirm termination and [reconcile pending operations](#publish-and-recover) before further changes. Unknown ownership, a timeout or a blocked cleanup grants no authority to stop, delete or bypass restrictions. Preserve concurrent changes. Never roll back unrelated user work.
+
+### Publish and recover
+
+Stage shared outputs and evidence privately. For publication use one protected writer path and consistent lock order. Exclude competing writes and reassignment through confirmation. Under that protection verify the live assignment, phase, owner, generation, attempt, candidate, reservation and target. Before replacement durably record a unique operation ID, assignment, target and exact before/after content or immutable references. Check the original, replace atomically and verify the result before recording completion. A journal transaction alone cannot protect a file.
+
+After interruption, first confirm the old writer stopped. Under the same protection reconcile the intent and actual state before transfer. For a current authorized operation with uninterrupted exclusivity, confirm exact final bytes without rewriting. Complete a pending replacement only from the verified original. If ownership, intervening writes or effects are uncertain, preserve the data and block only affected resources pending resolution. For external effects use native status and deduplication by operation ID. Never repeat a confirmed effect. If the outcome is unknown and safe deduplication is unavailable, seek an authorized decision.
 
 ### Prepare checks
 
@@ -57,15 +69,19 @@ Where useful before release, prepare the scenario, expected failure signal or ob
 
 Identify required external environments early. Confirm availability, authorization, data isolation and restoration before scheduling a dependent run. If unavailable, keep the exact condition open and proceed with unaffected work. Include setup, observation and restoration costs. If setup dominates, use existing timestamps to isolate initialization, connection, readiness and execution. Compare a minimal safe query with the full probe under matched conditions.
 
-Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. Identify required shared dependencies and their actual access separately from the writable area. Clarify genuine access conflicts without widening permissions. Resolve conflicting readiness signals from the same run. For new or unreliable long runs [prove control](#qualify-a-long-run) first. Use [isolated reuse](#reuse-a-process) only where qualified. One operator owns each mutable environment. Serialize shared mutable access. On every exit follow [restoration and re-entry](#restore-the-environment).
+Finish pending changes. Confirm loaded revision, isolation, operator and prerequisites. [Reserve shared resources](#reserve-shared-resources) and verify access without widening permissions. Resolve conflicting readiness signals from the same run. For each attempt isolate writable state, including external caches, profiles, temporary files, outputs and cleanup. Share only verified immutable inputs keyed by content and configuration. A fresh process alone cannot isolate files. If setup is uncertain, keep affected checks open.
+
+[Qualify unfamiliar long runs](#qualify-a-long-run) and apply [process limits](#reuse-a-process). For compatible adapters see `scripts/qa-runtime.md` in the pipeline package. The runner is optional. On every exit follow [restoration and re-entry](#restore-the-environment).
 
 During repair, replay the smallest faithful sequence. Reuse a checkpoint only if it preserves relevant history and dependencies. Invalidate affected setup after a change. Repeat required end-to-end checks on the final candidate from the prescribed entry.
 
 ### Reuse a process
 
-When setup dominates, reuse a process only across compatible cases. Preserve required cold starts. Isolate profiles, data, pending work, outputs and cleanup. Prove a representative case alone and after a different one. For a new or changed reset, challenge an interruption on a safe fixture. Verify the actual clean starting state between independent cases. Reload alone proves nothing.
+Default to a fresh process per independent job where supported. If startup cost warrants it, prestart empty single-use processes within measured CPU, memory and process limits. Load no project or test code and acquire no device, license or shared runner before assignment. Count idle reserves against capacity, leave room for active work and repairs, and retire unused processes. Fall back to on-demand starts under pressure.
 
-Keep critical guards where state can change, including between cases. Equal first and last readings can hide transient drift. Move checks closer to the operation only if their sensitivity, timing, independence and required records survive. Keep each result attributable. On leakage, uncertain reset or lost control, stop affected work, [recover](#plan-recovery) and verify [resource readiness](#release-a-resource) before reuse. Fall back to fresh isolated processes when safe. Run independent contexts concurrently only when authorized and proven isolated. Bound concurrency by throughput and contention. Avoid competing nested pools.
+For compatible cases in a costly session, prove reset for the specific tool and version. Compare a case alone and after a different one. Challenge interruption on a safe fixture. Verify loaded dependencies, subscriptions, pending work, files, caches and environment between independent cases. A reload or reset command proves nothing. Preserve required cold starts and live sequences.
+
+Keep guards where state can change. Matching endpoints can hide transient drift. Preserve timing, sensitivity, independent observations and records per case. On leakage, uncertain reset or lost control, stop affected work, [recover](#plan-recovery) and verify [resource readiness](#release-a-resource) before restarting clean. Limit parallelism to proven isolation and measured capacity. Avoid nested pools.
 
 ### Qualify a long run
 
@@ -89,11 +105,11 @@ Report separately whether the operator finished, whether the affected resource i
 
 ## Check the evidence
 
-Compare the stated verdict with the original observation and expected behavior. On any conflict keep the check open and ask its independent owner to resolve it. A machine receipt must agree with the measured values and counts for this check, candidate and trial. For manual success, retain the expected and observed result, exact source location, reviewer and version. The coordinator records the independent finding without performing the check. A receipt proves neither the intended scope nor the meaning of free text.
+Reuse scenario formats, setup, launch, input and raw capture. QA independently derives the expected cases, observations and tolerances from the governing source before the run. Compare each actual response with that expectation. Match the receipt to this assignment, trial, candidate, case IDs, values, counts and terminal status. Leave conflicts open for the independent checker. For manual success retain expected and observed results, source location, reviewer and version. The coordinator records the independent finding without performing the check. A receipt cannot establish intended coverage or interpret free text.
 
 For automated claims, match the paths actually checked, snapshot and active configuration to the change, including conditional code. A clean exit alone cannot establish coverage. Distinguish out-of-scope inputs from missing required checks. Separate warnings and [tool failures](#recover-a-failed-check) from verified defects.
 
-Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction or that a visible effect ended. Assert observable behavior independently of private diagnostics. Verify that the caller rejects a known mismatch. If it reads only the exit status, a printed failure with status zero is insufficient. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
+Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose before looking at outcomes. A matching total cannot prove an intermediate interaction or that a visible effect ended. Assert observable behavior independently of private diagnostics. Verify that the caller rejects a known mismatch. If it reads only the exit status, a printed failure with status zero is insufficient. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
 
 For a disputed property, compare matched states at the point the user experiences the result. Measure the property directly where possible. If the cause is unclear, vary one factor in an isolated control when feasible and authorized. Trace the first divergence through the consumer. A difference inside a component matters only if it affects the claimed outcome.
 
@@ -127,19 +143,23 @@ Where retention rules allow, store byte-identical artifacts once with an immutab
 
 ### Return measurements
 
-Include the decisive result in the message to the recipient. Give the candidate and attempt, condition, expected and actual values, exceptions and impact, unresolved coverage and a primary evidence locator. Include the starting point, range, units and denominator when they affect interpretation. Report [resource readiness](#release-a-resource) separately in the same return.
+Include the decisive result in the message to the recipient. Give the original [assignment and attempt](#deliver-a-result), candidate, check or path, condition, expected and actual values, exceptions, impact, remaining coverage, next action and primary evidence locator. Include the starting point, range, units and denominator when they affect interpretation. Report [resource readiness](#release-a-resource) separately in the same return.
 
 Use [compact evidence](#keep-evidence-compact). Check the full required set, including gaps, duplicates and mixed versions where relevant. Keep raw evidence accessible there. Include the counts inline. Distinguish records from required items. Count an item as accepted only if it meets every criterion, including required uniqueness. Reconcile totals against the distinct affected items. Give exception IDs, or link directly to their list if it is large. Forward the relevant facts with the next assignment, without prescribing the independent verdict. Coordinators use the result once. Route conflicting or incomplete evidence to its owner. Preserve mandatory source readings, independent checks and full runs.
 
 ## Recheck a repair
 
-First identify an observation that could distinguish the reported failure from the correction. Re-establish the [actual trigger](#verify-the-trigger) under the original conditions and check the changed property directly. If the old test would pass both versions, change the observation. Repeat affected cases, the first dependent action and any required full runs. Expand across shared dependencies or uncertain impact. Avoid replaying an unrelated suite for a local change. Preserve required independent confirmation and integrated acceptance. If only the test changed, validate the revised observer and recheck claims relying on it. If a shared product input changed, trace actual consumers before keeping evidence. Reuse an unaffected claim only with demonstrably equivalent inputs and conditions. An unchanged version label is insufficient.
+Recreate the original conditions and [actual trigger](#verify-the-trigger). Check the changed property directly. Replace an observation that passes both versions. Include prior failures, new or changed tests, affected direct and transitive consumers, the first dependent action and mandatory repetitions. For observer changes validate the comparison and reopen claims that relied on it.
+
+Narrow an intermediate retest only with a demonstrated impact boundary and equivalent inputs and conditions for omitted claims. Account for shared logic, configuration, file membership and metadata, dynamic inputs, tools and environment. A path name, empty map or missing read trace cannot prove isolation. Run the full relevant suite if impact is uncertain or proving locality costs as much as running it. State remaining coverage after a partial pass.
 
 ## Reconcile remaining checks
 
 Recheck accepted inputs and their direct and transitive consumers on the integrated candidate, including after repair or reassignment. Verify actual membership, additions, removals, effective configuration and test changes against the agreed boundary. A completed queue says nothing about later drift. Reopen only affected claims and any unresolved dependencies. Do not silently restore a shared file to an earlier version.
 
-Before the closing run, QA Lead or the assigning owner reconciles required observations with actual evidence on the candidate. Separate confirmed defects, run failures, missing observations and invalidated results. Include negative cases and matched inputs across consumers. Trace changed inputs, tools and dependencies to affected claims. Apply the [repair rules](#recheck-a-repair). Expand to the full relevant suite if the impact cannot be bounded. Preserve mandatory repetitions, fresh integrated acceptance and separate architecture review where required.
+QA Lead or the assigning owner reconciles required observations with evidence on the candidate. Separate confirmed defects, run failures, gaps and invalidated results. Include negative cases and matched inputs across consumers. Apply the [repair rules](#recheck-a-repair).
+
+For each final candidate run the complete mandatory set in a clean environment from the prescribed entry. Use fresh processes where supported and verified clean state for constrained runtimes. Preserve required live transitions. Never filter this set by prior results. Count an existing compliant final run once on the same unchanged candidate and assignment. Preserve fresh independent integrated acceptance and separate architecture review where required.
 
 Schedule remaining intrusive checks before [normal re-entry](#restore-the-environment). Restore after every run. Reopen affected proof after later interventions. One final run can prove both acceptance and restoration if it meets both sets of requirements.
 
@@ -163,7 +183,7 @@ Verify the role and handle in this root. Preserve requested names. For each assi
 
 On rejection reconcile the local roster once. For confirmed non-delivery retry only the transfer to the verified owner or relay. If capacity depends on the sender freeing its own slot, pass the result and pending action to one active coordinator and end the turn. That coordinator resumes the owner upon release. Without a viable route report the blocker. For uncertain delivery [recover the attempt](#recover-a-missing-result) before any resend.
 
-Match each observation to the assignment, attempt, owner and version. Consume identical results once. Keep distinct updates such as an early failure and later cleanup status. Reconcile conflicting evidence before acting. Check current authority before acting. A late copy or parent notification cannot restart work already underway or complete. After transfer, reconcile with the current owner.
+Match the original assignment carried by the observation itself to current authority, owner, candidate and attempt, including run, task, generation and trial where issued. Preserve those identifiers through relays. Reject relabeled or revoked results even for identical bytes. Consume a matching result once. Keep distinct updates such as a failure and later cleanup. Reconcile conflicts with the current owner. Late copies cannot restart work.
 
 ### Before waiting
 
@@ -174,8 +194,8 @@ Supply available inputs. Identify the missing result, a live producer and the pa
 Reconcile the affected attempt once if dispatch or delivery failed or is uncertain, the return path is missing, or completion arrives without the result. A worker ending without a required handoff, or an inactive recipient still owing an action, warrants this check. Silence or a gap in command logs alone proves neither. Check the existing handoff, owner record or current team's completion for that worker. Keep independent work moving. Match owner, assignment, attempt, version and observation. Account for [resource readiness](#release-a-resource) separately.
 
 - **Still running:** keep the owner and restore the return path if needed. Let the work finish without repeated status checks.
-- **Already completed:** use the matching result. If only delivery is missing, request just the existing result from its owner or authorized relay. Do not rerun the work.
-- **Stale or incomplete:** preserve valid observations and parallel work. Request only the missing or invalidated checks, including any required full run. A status or release alone cannot pass a check.
+- **Already completed:** recover the original receipt and check current applicability. For a matching result request only missing delivery through its owner or authorized relay. Do not rerun it.
+- **Stale or incomplete:** retain original evidence with its limits. For a revoked attempt explicitly recheck under the new assignment. Otherwise request only missing or invalidated checks and any required full run. A status or release cannot pass a check.
 - **No reachable producer:** return the precise gap. Keep uncertain resources blocked. For interrupted operations follow [recovery](#plan-recovery) before reassignment. Never substitute another worker to bypass a restriction.
 
 ## Close the assignment

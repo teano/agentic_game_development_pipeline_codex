@@ -3,7 +3,7 @@
 import os
 import stat
 
-from .workspace import hidden_or_link, linked, normalize, require
+from .workspace import Rejected, hidden_or_link, linked, normalize, require
 
 
 def inventory(ws, areas, *, opening=False):
@@ -24,7 +24,7 @@ def inventory(ws, areas, *, opening=False):
         except FileNotFoundError:
             if opening:
                 continue
-            raise ValueError(f"Missing declared area: {area}") from None
+            raise Rejected(f"Missing declared area: {area}") from None
         pending = [path]
         found = False
         while pending:
@@ -52,11 +52,13 @@ def complete(ws, task, files):
     # hash and canonical path, so only directories and missing entries need a scan.
     pending = [area for area in task["areas"] if area not in files]
     required = set(inventory(ws, pending)) if "baseline" in task and pending else set()
+    if pending and "baseline" in task and hasattr(ws, "watch_inventory"):
+        ws.watch_inventory(pending, required.copy())
     required.update(task.get("baseline", ()))
     required.update(task["files"])
     missing = required.difference(files)
     if missing:
-        raise ValueError(
+        raise Rejected(
             f"Incomplete candidate: {min(missing)}. Include all inputs or reconcile deletions "
             "in a new authorized run"
         )

@@ -31,9 +31,13 @@ def fingerprint(value):
     return digest(encode(value).encode())
 
 
+class Rejected(ValueError):
+    """An explicit validation failure, distinct from unexpected implementation errors."""
+
+
 def require(ok, message):
     if not ok:
-        raise ValueError(message)
+        raise Rejected(message)
 
 
 def excluded(name):
@@ -69,6 +73,11 @@ def normalize(value):
             and not excluded(p)
             and not p.endswith((" ", "."))
             and ":" not in p
+            and (
+                os.name != "nt"
+                or not any(c in p for c in '<>"/|?*')
+                and all(ord(c) >= 32 for c in p)
+            )
             and "\x00" not in p
             for p in parts
         ),
@@ -78,6 +87,8 @@ def normalize(value):
 
 
 class Workspace:
+    input_errors = (ValueError, OSError)
+
     def __init__(
         self,
         root,
@@ -207,7 +218,7 @@ class Workspace:
         return self.read_digest(rel)[0]
 
     @contextmanager
-    def connect(self, write=False, *, transition=False):
+    def connect(self, write=False, *, transition=False, before_commit=None):
         from .history import seal, verify
 
         self.check_root()
@@ -236,6 +247,8 @@ class Workspace:
                 # A raw connection must not bless accidental changes to ledger rows.
                 verify(db)
             self.check_root()
+            if before_commit is not None:
+                before_commit()
             db.commit()
         finally:
             db.close()

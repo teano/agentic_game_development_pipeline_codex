@@ -10,7 +10,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ledger import operations
-from ledger.history import validate_history
+from ledger.history import checksum, validate_history
 from ledger.workspace import Workspace, encode
 
 
@@ -152,7 +152,7 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(before, self.db.read_bytes())
         self.change("r", "next", "owner", "recover", "t", 2, 2, note="stopped")
         with closing(sqlite3.connect(self.db)) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
             validate_history(db)
         self.assertTrue(self.change("r", "write", "dev", "begin", "t")["replay"])
 
@@ -188,10 +188,28 @@ class HistoryTests(unittest.TestCase):
         ws = Workspace(self.root, target, migrate=True, legacy_dir=self.cache)
         self.assertEqual(source.read_bytes(), original)
         with ws.connect() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            validate_history(db)
+
+    def make_v2(self):
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("PRAGMA user_version=2")
+            db.execute("UPDATE integrity SET digest=?", (checksum(db, 2),))
+
+    def test_v2_upgrade_only_on_successful_write(self):
+        self.make_v2()
+        before = self.db.read_bytes()
+        self.assertTrue(self.change("r", "write", "dev", "begin", "t")["replay"])
+        with self.assertRaises(ValueError):
+            self.change("r", "next", "owner", "recover", "t", 1, 2, note="stale")
+        self.assertEqual(self.db.read_bytes(), before)
+        self.change("r", "next", "owner", "recover", "t", 2, 2, note="new writer")
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
             validate_history(db)
 
     def test_import_v2_rejects_replaced_request_hash(self):
+        self.make_v2()
         self.damage("UPDATE requests SET hash=? WHERE id='write'", "0" * 64)
         self.db.rename(self.db.with_name("pipeline.sqlite3"))
         target = self.root.parent / "import"
@@ -201,7 +219,12 @@ class HistoryTests(unittest.TestCase):
 
     def test_missing_or_changed_version_marker(self):
         original = self.db.read_bytes()
-        for sql in ["DROP TABLE integrity", "DELETE FROM integrity", "PRAGMA user_version=1"]:
+        for sql in [
+            "DROP TABLE integrity",
+            "DELETE FROM integrity",
+            "PRAGMA user_version=1",
+            "PRAGMA user_version=2",
+        ]:
             with self.subTest(sql=sql):
                 self.db.write_bytes(original)
                 self.damage(sql)

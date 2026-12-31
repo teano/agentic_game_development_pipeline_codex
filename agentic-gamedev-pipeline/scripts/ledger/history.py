@@ -5,6 +5,7 @@ import json
 import os
 import re
 
+from . import assignment
 from .current import unscoped
 from .proof import confirm_manual, validate_record
 from .workflow import build_plan, item, short, token, unique_fields
@@ -12,7 +13,9 @@ from .workspace import encode, fingerprint, normalize, require
 
 # Version 1 has no checksum. Replay it before use. Version 2 also covers the
 # original request hashes which cannot be reconstructed from event summaries.
+# Schema 3 fences older writers and binds the version to the integrity marker.
 # This detects damage, not deliberate rewriting by someone with database access.
+VERSION = 3
 TABLES = (
     ("runs", "id,body", "id"),
     ("requests", "run,id,hash,result", "run,id"),
@@ -20,8 +23,10 @@ TABLES = (
 )
 
 
-def checksum(db):
+def checksum(db, version=VERSION):
     result = hashlib.sha256()
+    if version >= 3:
+        result.update(b"ledger-v3")
     for table, columns, key in TABLES:
         result.update(table.encode())
         for row in db.execute(f"SELECT {columns} FROM {table} ORDER BY {key}"):
@@ -32,9 +37,10 @@ def checksum(db):
 def seal(db, version):
     if version == 1:
         db.execute("CREATE TABLE integrity(digest TEXT NOT NULL)")
-        db.execute("PRAGMA user_version=2")
     else:
         db.execute("DELETE FROM integrity")
+    if version != VERSION:
+        db.execute(f"PRAGMA user_version={VERSION}")
     digest = checksum(db)
     db.execute("INSERT INTO integrity VALUES(?)", (digest,))
     return digest
@@ -47,7 +53,7 @@ def verify_checksum(db, expected):
 
 def schema_version(db):
     version = db.execute("PRAGMA user_version").fetchone()[0]
-    require(version in (1, 2), "Unsupported store schema")
+    require(version in (1, 2, VERSION), "Unsupported store schema")
     marker = db.execute("SELECT type,rootpage FROM sqlite_master WHERE name='integrity'").fetchone()
     require(
         marker is None if version == 1 else marker and marker[0] == "table" and marker[1] > 0,
@@ -59,9 +65,9 @@ def schema_version(db):
 def verify(db, *, replay_all=False):
     version = schema_version(db)
     require(db.execute("PRAGMA integrity_check(1)").fetchone()[0] == "ok", "Database damaged")
-    if version == 2:
-        verify_checksum(db, checksum(db))
-    if version == 1 or replay_all:
+    if version >= 2:
+        verify_checksum(db, checksum(db, version))
+    if version < VERSION or replay_all:
         replay_history(db)
     return version
 
@@ -107,6 +113,10 @@ def review(t, checks):
             "Candidate is not evidence",
         )
         validate_record(proof)
+        if "machine" in proof:
+            assignment.verify_receipt(None, t, key, proof["machine"])
+        elif key in t.get("suites", {}):
+            require(status in ("NOT_RUN", "BLOCKED"), "Missing suite receipt")
         statuses.add(status)
     t["proof"] = checks
     if "FAIL" in statuses:
@@ -128,14 +138,17 @@ TRANSITIONS = {
 }
 
 
-def replay(history, run, name, event):
+def replay(history, run, name, event, saved):
     tasks = history["tasks"]
     t = tasks[name]
+    previous = t["phase"]
     action = event["action"]
     actor, allowed, phase = TRANSITIONS[action]
     require(t["phase"] in allowed, "Invalid transition")
     require(all(tasks[k]["phase"] == "ACCEPTED" for k in t["after"]), "Blocked task")
     extra = {}
+    if action == "return":
+        t.pop("basis", None)
     if action == "return" and t["phase"] == "ACCEPTED":
         require(
             all(
@@ -167,12 +180,27 @@ def replay(history, run, name, event):
     if action == "review":
         phase = review(t, event["checks"])
         extra["checks"] = t["proof"]
+        if phase == "QA" and "assignment" in event:
+            extra.update(assignment.reviewed(t))
     if action == "accept":
+        if "basis" in event:
+            extra["basis"] = t["basis"] = manifest(event["basis"])
+            require(t["basis"], "Missing decision basis")
         reports = [dict(id=k, **v) for k, v in event.get("confirmed", {}).items()]
         confirmed = confirm_manual(t, reports)
         if confirmed:
             extra["confirmed"] = confirmed
     t.update(phase=phase, rev=t["rev"] + 1)
+    if "assignment" in event:
+        if "seed" not in t:
+            for field in ("scope", "seed"):
+                sha(saved[field])
+                t[field] = saved[field]
+        assignment.issue(None, run, name, t, action, previous)
+    else:
+        require(
+            "assignment" not in t and not ("suites" in t and phase == "QA"), "Missing QA assignment"
+        )
     history["seq"] += 1
     result = item(history, name)
     expected = dict(result, seq=history["seq"], action=action, actor=actor, **extra)
@@ -184,7 +212,14 @@ def check_run(db, run, body):
     state = record(body)
     tasks = state["tasks"]
     steps = [
-        dict(id=name, **{k: tasks[name][k] for k in ("goal", "after", "checks", "areas")})
+        dict(
+            id=name,
+            **{
+                k: tasks[name][k]
+                for k in ("goal", "after", "checks", "areas", "suites")
+                if k in tasks[name]
+            },
+        )
         for name in state["order"]
     ]
     history = build_plan(None, state["approval"], steps)
@@ -211,7 +246,7 @@ def check_run(db, run, body):
             type(seq) is int and seq == history["seq"] + 1 and acked in (0, 1),
             "Invalid event sequence or acknowledgment",
         )
-        expected[seq] = result = replay(history, run, name, record(raw))
+        expected[seq] = result = replay(history, run, name, record(raw), tasks[name])
         if previous.get(name) in acknowledgments:
             acknowledgments[previous[name]] = seq - 1
         previous[name] = seq
@@ -219,6 +254,12 @@ def check_run(db, run, body):
             require(acked, "Invalid terminal delivery")
         elif acked:
             acknowledgments[seq] = state["seq"]
+    # A pending worker claim is transient. It changes no workflow revision.
+    for name, saved in tasks.items():
+        if "dispatch" in saved:
+            t = history["tasks"][name]
+            assignment.validate_dispatch(t, saved["dispatch"])
+            t["dispatch"] = saved["dispatch"]
     require(encode(state) == encode(history), "Run and events disagree")
 
     missing = unscoped(history)

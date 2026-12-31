@@ -1,0 +1,37 @@
+"""Private one-shot worker. Only the trusted dispatcher writes its input pipe."""
+
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def checked(path, expected):
+    value = path.read_bytes()
+    if hashlib.sha256(value).hexdigest() != expected:
+        raise ValueError("QA input changed")
+    return value
+
+
+def main():
+    # No test, adapter code or candidate before dispatch. The trusted adapter
+    # digest comes from the launching QA process, never from a job file.
+    (adapter_sha,) = sys.argv[1:]
+    request_sha = sys.stdin.buffer.read().decode("ascii")
+    job = json.loads(checked(Path.cwd().with_suffix(".job"), request_sha))
+    root = Path(job["snapshot"])
+    source = checked(root / "adapter.py", adapter_sha)
+    files = {path: checked(root / sha, sha) for path, sha in job["files"].items()}
+    # The reviewed adapter is the only executable supplied by the caller.
+    namespace = {"__name__": "qa_adapter"}
+    exec(compile(source, "qa_adapter.py", "exec"), namespace)
+    actual = namespace["run"](job["check"], tuple(job["cases"]), files)
+    if type(actual) is not dict or any(type(k) is not str for k in actual):
+        raise ValueError("Return a dict of case IDs to actual values")
+    reply = dict(ticket=job["ticket"], pid=os.getpid(), check=job["check"], actual=actual)
+    sys.stdout.buffer.write(json.dumps(reply, ensure_ascii=False, allow_nan=False).encode())
+
+
+if __name__ == "__main__":
+    main()

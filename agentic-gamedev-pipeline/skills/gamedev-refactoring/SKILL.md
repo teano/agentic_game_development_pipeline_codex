@@ -17,6 +17,8 @@ Own the full refactoring assignment in this chat or return to the delegating [or
 
 ## Deliver the agreed change
 
+At the start of authorized execution, apply the [shared coordination rules](../gamedev-pipeline/references/project-mcp.md#coordinate-a-run) across leads and returns.
+
 Prepare the [technical scope and execution order](references/delivery.md#next-complete-result) together. Use the same [transition rules](references/delivery.md#advance-or-hold) at each handoff and return.
 
 Keep one accountable engineer for a bounded change, independent QA and a separate final architecture reviewer. For independent workstreams, multiple engineers, shared integration or multiple parallel QA specialties use the existing [Dev Lead](../gamedev-dev-lead/SKILL.md) and [QA Lead](../gamedev-qa-lead/SKILL.md). Keep them across returns. Reuse eligible leads from the same authorized cycle after reconciling ownership. They coordinate, assign work and exchange ready candidates and failures directly. Neither performs tests. For one local assignment the stage owner dispatches directly and assumes both leads’ coordination and return duties only. Never self-test or self-accept. Name a [reachable decision owner](../gamedev-pipeline/references/verification-scope.md#deliver-a-result) for each baseline and candidate. Use the shared [coordination boundary](../gamedev-pipeline/references/verification-scope.md#coordination-boundary) and [event-based coordination](../gamedev-pipeline/references/verification-scope.md#coordinate-the-work).

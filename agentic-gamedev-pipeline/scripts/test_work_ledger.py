@@ -115,6 +115,7 @@ class LedgerTests(Fixture):
                 3,
                 note="review",
                 observed="old",
+                trial=self.active("run", "one")["items"][0]["trial"],
                 reports=self.confirmations(),
             )
         self.change(
@@ -126,6 +127,7 @@ class LedgerTests(Fixture):
             3,
             note="review",
             observed=rev,
+            trial=self.active("run", "one")["items"][0]["trial"],
             reports=self.confirmations(),
         )
         self.assertEqual(self.active("run")["items"][0]["task"], "two")
@@ -214,6 +216,7 @@ class LedgerTests(Fixture):
                 3,
                 note="ready",
                 observed=v,
+                trial=self.active("run", "one")["items"][0]["trial"],
                 reports=self.confirmations()[1:],
             )
         self.change(
@@ -350,6 +353,7 @@ os._exit(80)
             3,
             observed=v,
             note="reviewed",
+            trial=self.active("run", "one")["items"][0]["trial"],
             reports=self.confirmations(),
         )
         self.write("proof/result.txt", "other")
@@ -686,7 +690,7 @@ class CliStorageTests(unittest.TestCase):
             "team", "submit", "dev", "submit", "step", 1, note="check", files=["Game/Box.cs"]
         )
         version = submitted["candidate"]
-        change("team", "recover", "owner", "recover", "step", 2, note="new QA")
+        fresh = change("team", "recover", "owner", "recover", "step", 2, note="new QA")
         change("team", "ack", "qa", "ack", "step", 3, 2, event=3)
         proof = self.root / "result.txt"
         proof.write_bytes(b"observed")
@@ -722,6 +726,21 @@ class CliStorageTests(unittest.TestCase):
                 actual="observed",
             )
         ]
+        with self.assertRaises(ValueError):
+            change(
+                "team",
+                "done",
+                "owner",
+                "accept",
+                "step",
+                4,
+                2,
+                note="approved",
+                observed=version,
+                trial=fresh["trial"],
+                reports=confirmations,
+            )
+        confirmations[0]["trial"] = fresh["trial"]
         change(
             "team",
             "done",
@@ -732,6 +751,7 @@ class CliStorageTests(unittest.TestCase):
             2,
             note="approved",
             observed=version,
+            trial=fresh["trial"],
             reports=confirmations,
         )
         (ws.store / "ledger.sqlite3").rename(ws.store / "pipeline.sqlite3")

@@ -32,13 +32,20 @@ def main(argv=None):
     cli.add_argument(
         "--legacy-dir", type=Path, help="Absolute previous storage root (import-legacy only)"
     )
-    cli.add_argument("operation", choices=[*OPERATIONS, "import-legacy"])
+    cli.add_argument("operation", choices=[*OPERATIONS, "import-legacy", "dispatch"])
     cli.add_argument("--params", default="{}", help="UTF-8 JSON object or '-' for stdin")
     args = cli.parse_args(argv)
     for stream in (sys.stdin, sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     try:
+        if args.operation == "dispatch":
+            from ledger.dispatch import dispatch
+
+            require(args.params == "-", "dispatch requires --params -")
+            require(args.legacy_dir is None, "--legacy-dir requires import-legacy")
+            ws = Workspace(args.root, args.cache, args.include, create=False)
+            return dispatch(ws, sys.stdin.buffer, sys.stdout)
         raw = sys.stdin.read() if args.params == "-" else args.params
         params = json.loads(raw, object_pairs_hook=unique_fields)
         require(isinstance(params, dict), "Expected a JSON object")

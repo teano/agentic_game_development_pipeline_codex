@@ -190,7 +190,7 @@ def legacy_source(root, key, legacy_dir):
 
 def import_legacy(store, schema, root, legacy_dir=None):
     """One explicit, offline upgrade. Never merge histories or replace existing state."""
-    from .history import TABLES, replay_history, schema_version, seal, verify_checksum
+    from .history import TABLES, checksum, replay_history, schema_version, seal, verify_checksum
 
     source = legacy_source(root, store.name, legacy_dir)
     target = store / DATABASE
@@ -220,9 +220,9 @@ def import_legacy(store, schema, root, legacy_dir=None):
                     values = ",".join("?" for _ in rows.description)
                     dst.executemany(f"INSERT INTO {table} VALUES ({values})", rows)
                 replay_history(dst)
-                digest = seal(dst, 1)
-                if version == 2:
-                    verify_checksum(src, digest)
+                if version >= 2:
+                    verify_checksum(src, checksum(dst, version))
+                seal(dst, 1)
         publish(path, target)
     finally:
         path.unlink(missing_ok=True)

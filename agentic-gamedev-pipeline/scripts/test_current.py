@@ -53,6 +53,8 @@ class CurrentTests(Fixture):
             params.setdefault("files", self.files[name])
         if action in ("review", "accept", "return"):
             params["observed"] = task["candidate"]
+        if action == "accept":
+            params["trial"] = task["trial"]
         self.result[name] = self.change(
             "r",
             name + str(task["rev"]),
