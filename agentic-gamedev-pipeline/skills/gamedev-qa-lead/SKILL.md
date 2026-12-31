@@ -5,7 +5,7 @@ description: Explicit-invocation only. Manage independent QA across implementati
 
 # GameDev QA Lead
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#coordinate-a-run) for current candidates, independent checks and repair handoffs. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for affected consumers and available test entry points. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 For refactoring send the checker’s [baseline readiness](../gamedev-refactoring/references/evidence.md#before-editing) or block to Dev Lead for the exact version and routes. Follow the [transition rules](../gamedev-refactoring/references/delivery.md#advance-or-hold). Assign the [pilot checks](../gamedev-refactoring/references/evidence.md#verify-a-pilot) before rollout. Distinguish partial checks from [final readiness](../gamedev-refactoring/references/delivery.md#final-readiness). Delegate all observations.
 

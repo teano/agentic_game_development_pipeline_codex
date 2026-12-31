@@ -72,7 +72,7 @@ After a topic switch or compaction in this root, reconcile that state with the c
 
 ## Short stage handoff
 
-For a resolved investigation pass the decision, versioned source and what could invalidate it. If relevant include a [scoped map reference](project-mcp.md#reuse-a-map-result) instead of repeating a large dump. The recipient checks currency and any contested facts. A link does not replace original acceptance criteria, independent verification or the chat boundary.
+For a resolved investigation pass the decision, versioned source and what could invalidate it. Give the relevant section to engineering and QA with its shared constraints, original acceptance criteria and affected consumers. Expand only for missing context or a conflicting observation. If relevant include a [scoped map reference](project-mcp.md#reuse-a-map-result) instead of repeating a large dump. The recipient checks currency and any contested facts. A link does not replace original acceptance criteria, independent verification or the chat boundary.
 
 Select [engineering](tech/engineer.md), [QA](tech/qa.md) or [review](tech/review.md) links by current operation and consumer. Pass only relevant links. Combine profiles when needed. Reference equivalent project rules once and retain uncovered constraints. Reselect when the task, path or runtime changes. Without a match, follow common and project rules.
 

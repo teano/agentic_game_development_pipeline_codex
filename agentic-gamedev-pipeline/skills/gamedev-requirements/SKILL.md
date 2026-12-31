@@ -5,11 +5,11 @@ description: Explicit-invocation only. Use for `$gamedev-requirements` or an aut
 
 # GameDev Requirements
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for project grounding within the authorized scope. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for project grounding within the authorized scope. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 ## Refactoring assignment
 
-Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Ground the draft in the actual project and applicable rules. Retain the user's wording for material limits. Incorporate the survey and [resolve material gaps](../gamedev-review/references/survey.md#challenge-a-gap) with the stage owner before presenting one order. Return the draft, its basis and only outstanding decisions to the stage owner. Incorporate actual replies. Do not approve the plan or start execution.
+Only for a delegated [Refactoring](../gamedev-refactoring/SKILL.md) assignment, use the [scope interview and decision plan](../gamedev-refactoring/references/plan.md) instead of the feature PRD procedure below. Own the interview and the single draft, including the technical sections for a broad survey. Ground it in the actual project and applicable rules. Retain the user's wording for material limits. Reconcile specialist findings directly and [resolve material gaps](../gamedev-review/references/survey.md#challenge-a-gap) with the stage owner. Incorporate actual replies in place. Return the checked version or its locator, key decisions, risks and open questions to the stage owner. Do not approve the plan or start execution.
 
 ## Feature requirements
 

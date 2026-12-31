@@ -5,7 +5,7 @@ description: Explicit-invocation only. Independently check a delegated slice or 
 
 # GameDev Independent Checker
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#preserve-useful-checks) for impact, prior test setup and candidate verification. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for impact and prior test setup. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 For refactoring use the assigned [comparison procedure](../gamedev-refactoring/references/evidence.md#before-editing). Verify the assigned [pilot conditions](../gamedev-refactoring/references/evidence.md#verify-a-pilot) before rollout. Report only the inspected scope and version. At [final readiness](../gamedev-refactoring/references/delivery.md#final-readiness) a fresh final checker validates the protected original and independently exercises the joined result.
 

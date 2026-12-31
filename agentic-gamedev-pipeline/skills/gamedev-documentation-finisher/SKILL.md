@@ -5,7 +5,7 @@ description: Explicit-invocation only. Update assigned game documentation from a
 
 # GameDev Documentation Finisher
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) to locate affected documentation and implementation sources. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) to locate affected documentation and implementation sources. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 This optional specialist handles the issued documentation work; it is not a mandatory implementation phase. Verify the assigned checkout and feature. Use the [shared project and artifact locators](../gamedev-pipeline/references/artifacts-and-approval.md) to find approved source sections, current verification evidence and the assigned documentation. If a destination is unclear after checking project conventions, resolve it with the assignment owner. Edit only assigned paths, preserving repository terminology and exact decision provenance. Do not change requirements/specification/plan, invent behavior or promise unperformed device/provider checks.
 

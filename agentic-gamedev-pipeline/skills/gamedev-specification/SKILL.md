@@ -5,7 +5,7 @@ description: Explicit-invocation only. Use for `$gamedev-specification` or an ex
 
 # GameDev Specification
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for existing ownership, dependencies and integration points. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for existing ownership, dependencies and integration points. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 Describe how the confirmed feature can be implemented in the actual project. Preserve every original obligation and explicit constraint while choosing the smallest sufficient technical design. Specification does not create new product requirements or implement the feature.
 

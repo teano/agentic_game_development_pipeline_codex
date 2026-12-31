@@ -5,7 +5,7 @@ description: Explicit-invocation only. Implement or repair a delegated slice fro
 
 # GameDev Engineer
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for your assigned code, assets and consumers. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for your assigned code, assets and consumers. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 For refactoring use the assigned [technical scope and order](../gamedev-refactoring/references/delivery.md#next-complete-result). Follow the [baseline procedure](../gamedev-refactoring/references/evidence.md#before-editing) and show the [maintenance gain](../gamedev-refactoring/references/evidence.md#prove-the-maintenance-gain) at handoff. Stay within the released portion even if preparation covers a wider family.
 

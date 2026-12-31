@@ -5,7 +5,7 @@ description: Explicit-invocation only. Review an implementation candidate indepe
 
 # GameDev Independent Review
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for dependency hints and targeted independent inspection. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for dependency hints and targeted independent inspection. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 For a refactoring [survey](references/survey.md#choose-reviewers) or [targeted challenge](references/survey.md#challenge-a-gap), return [scope findings](../gamedev-refactoring/references/plan.md#boundaries-and-priorities) only. Do not approve the scope or act as final reviewer for that work. For final refactoring review check the [candidate](../gamedev-refactoring/references/evidence.md#judge-the-candidate) and [maintenance gain](../gamedev-refactoring/references/evidence.md#prove-the-maintenance-gain) separately.
 

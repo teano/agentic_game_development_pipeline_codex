@@ -5,7 +5,7 @@ description: Explicit-invocation only. Use for `$gamedev-development-plan` or an
 
 # GameDev Development Plan
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for existing consumers, dependencies and test entry points. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for existing consumers, dependencies and test entry points. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 Produce a useful engineering handoff for [GameDev Implementation](../gamedev-pipeline/SKILL.md). Ground it in the actual project and approved sources so an implementer can begin without your private conversation. Planning does not build the feature or start implementation.
 

@@ -5,7 +5,7 @@ description: Coordinate batches of player feedback on an implemented game featur
 
 # GameDev Refinement
 
-Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#coordinate-a-run) for scoped mapping and the active repair only. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for the affected code and consumers. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 The primary agent of the current chat coordinates this batch within the recorded ownership and [coordination boundary](../gamedev-pipeline/references/verification-scope.md#coordination-boundary). It interprets feedback, authorizes bounded assignments to real subagents and reports the integrated result. Do not start a nested refinement orchestrator.
 

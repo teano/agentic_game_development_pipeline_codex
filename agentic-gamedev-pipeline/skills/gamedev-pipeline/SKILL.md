@@ -5,7 +5,7 @@ description: Explicit-invocation only. Use for `$gamedev-pipeline` or an explici
 
 # GameDev Implementation
 
-Prefer the [configured GameDev MCP](references/project-mcp.md#coordinate-a-run) for scoped work, handoffs and evidence. Verify checkout and scope first. Use direct sources when unavailable.
+Prefer the [configured GameDev MCP](references/project-mcp.md#find-relevant-work) for code and resource dependencies. Check storage permission, checkout and scope first. Otherwise use direct sources.
 
 Deliver the authorized feature in the actual project. Act as its orchestrator: retain original obligations, delegate product changes to a writer, obtain independent observations, return findings for repair and continue through the plan to integrated acceptance. A completed agent task or green test suite alone does not complete implementation.
 

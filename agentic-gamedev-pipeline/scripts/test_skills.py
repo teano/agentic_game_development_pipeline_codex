@@ -49,8 +49,8 @@ class SkillPackageTests(unittest.TestCase):
         for src in (survey, refs / "artifacts-and-approval.md"):
             self.assertIn((guide, "reuse-a-map-result"), self.local_routes(src))
         text = guide.read_text(encoding="utf-8")
-        for contract in ("map_format=1", "map_batch", "truncated", "ticket", "generation",
-                         "boundary_links", "original query", "reviewer", "dev_lead", "qa_lead"):
+        for contract in ("map_format=2", "map_format=1", "map_batch", "truncated", "ticket", "generation",
+                         "boundary_links", "original query", "context", "order", "work_ledger.py"):
             self.assertIn(contract, text)
         self.assertIn("including plan-only", survey.read_text(encoding="utf-8"))
         self.assertIn("final architecture reviewer", survey.read_text(encoding="utf-8"))
