@@ -5,7 +5,8 @@ import json
 import os
 import sqlite3
 import stat
-from contextlib import contextmanager
+import tempfile
+from contextlib import closing, contextmanager
 from pathlib import Path, PurePosixPath
 
 from . import storage
@@ -50,7 +51,11 @@ def hidden_or_link(info):
 
 def directory_identity(root):
     info = root.stat(follow_symlinks=False)
-    require(stat.S_ISDIR(info.st_mode) and not linked(root), "Checkout was replaced")
+    require(
+        stat.S_ISDIR(info.st_mode)
+        and not (getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT),
+        "Checkout was replaced",
+    )
     return (info.st_dev, info.st_ino, getattr(info, "st_birthtime_ns", None))
 
 
@@ -74,7 +79,15 @@ def normalize(value):
 
 class Workspace:
     def __init__(
-        self, root, cache=None, includes=(), *, migrate=False, legacy_dir=None, create=True, opening=None
+        self,
+        root,
+        cache=None,
+        includes=(),
+        *,
+        migrate=False,
+        legacy_dir=None,
+        create=True,
+        opening=None,
     ):
         require(migrate or legacy_dir is None, "A legacy directory requires an explicit import")
         source = Path(root)
@@ -121,11 +134,13 @@ class Workspace:
         )
         self.store_identity = directory_identity(self.store)
         storage.check_database(self.store)
+        if self.local_store:
+            self.project_storage.check(self.store)
         if migrate:
-            if self.local_store:
-                self.project_storage.check(self.store)
             storage.import_legacy(self.store, SCHEMA, self.root, legacy_dir)
-        self._schema()
+        elif not (self.store / storage.DATABASE).exists():
+            require(create or opening is not None, "Missing database")
+            self._create()
 
     def check_root(self):
         require(
@@ -138,47 +153,63 @@ class Workspace:
             rel == scope or rel.startswith(scope + "/") for scope in self.includes
         )
 
-    def path(self, rel):
+    def _checked_file(self, rel, *, exact):
+        """One no-follow stat per component. Recheck after each content read."""
         self.check_root()
         rel = normalize(rel)
         require(self.allows(rel), "Outside configured scope")
         p = self.root
-        for part in rel.split("/"):
+        parts = rel.split("/")
+        for i, part in enumerate(parts):
             p = p / part
+            info = p.lstat()
+            # lstat rejects symlinks by type and Windows junctions by attribute.
             require(
-                not linked(p) and not hidden_or_link(p.lstat()), "Hidden or linked path refused"
+                not hidden_or_link(info) and not stat.S_ISLNK(info.st_mode),
+                "Hidden or linked path refused",
             )
+            if i < len(parts) - 1:
+                require(stat.S_ISDIR(info.st_mode), "Invalid ancestor")
+                require(not (p / ".git").exists(), "Nested checkout refused")
         require(
-            p.is_file() and p.stat().st_nlink == 1 and p.resolve().is_relative_to(self.root),
-            "Missing, linked or non-file input",
+            stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Missing, linked or non-file input"
         )
-        require(
-            not any(
-                (d / ".git").exists()
-                for d in p.parents
-                if d != self.root and d.is_relative_to(self.root)
-            ),
-            "Nested checkout refused",
-        )
-        return p
+        canonical = p.resolve(strict=True)
+        require(canonical.is_relative_to(self.root), "Outside checkout")
+        if exact:
+            require(canonical.relative_to(self.root).as_posix() == rel, "Input path changed")
+        return canonical, info
 
-    def hash_file(self, rel):
-        p = self.path(rel)
-        before = p.stat()
+    def path(self, rel):
+        return self._checked_file(rel, exact=False)[0]
+
+    def read_digest(self, rel, *, receipt=False):
+        p, before = self._checked_file(rel, exact=True)
         h = hashlib.sha256()
         with p.open("rb") as stream:
-            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                h.update(chunk)
-        after = self.path(rel).stat()
+            if receipt:
+                raw = stream.read(1048577)
+                require(len(raw) <= 1048576, "Machine receipt too large")
+                h.update(raw)
+            else:
+                raw = None
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    h.update(chunk)
+        _, after = self._checked_file(rel, exact=True)
         require(
-            (before.st_mtime_ns, before.st_size, before.st_ino)
-            == (after.st_mtime_ns, after.st_size, after.st_ino),
+            (before.st_mtime_ns, before.st_size, before.st_ino, before.st_dev)
+            == (after.st_mtime_ns, after.st_size, after.st_ino, after.st_dev),
             "Input changed during read",
         )
-        return h.hexdigest()
+        return h.hexdigest(), raw
+
+    def hash_file(self, rel):
+        return self.read_digest(rel)[0]
 
     @contextmanager
-    def connect(self, write=False):
+    def connect(self, write=False, *, transition=False):
+        from .history import seal, verify
+
         self.check_root()
         require(
             directory_identity(self.store) == self.store_identity
@@ -188,27 +219,48 @@ class Workspace:
         if self.local_store:
             self.project_storage.check(self.store)
         storage.check_database(self.store)
-        db = sqlite3.connect(self.store / storage.DATABASE, timeout=30, isolation_level=None)
+        uri = (self.store / storage.DATABASE).as_uri() + "?mode=rw"
+        db = sqlite3.connect(uri, uri=True, timeout=30, isolation_level=None)
         db.row_factory = sqlite3.Row
         try:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA synchronous=FULL")
+            if not write:
+                db.execute("PRAGMA query_only=ON")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            version = verify(db)
             yield db
+            if transition and db.total_changes:
+                seal(db, version)
+            elif write and db.total_changes:
+                # A raw connection must not bless accidental changes to ledger rows.
+                verify(db)
             self.check_root()
             db.commit()
         finally:
             db.close()
 
-    def _schema(self):
-        with self.connect(True) as db:
-            version = db.execute("PRAGMA user_version").fetchone()[0]
-            require(version in (0, 1), "Unsupported store schema")
-            if not version:
-                for stmt in SCHEMA.split(";"):
-                    if stmt.strip():
-                        db.execute(stmt)
-                db.execute("PRAGMA user_version=1")
+    def _create(self):
+        """Publish a complete empty database. Never reinitialize an existing file."""
+        from .history import seal
+
+        if any(os.path.lexists(self.store / (storage.DATABASE + s)) for s in storage.SIDECARS):
+            require(
+                (self.store / storage.DATABASE).is_file(), "Missing database with SQLite sidecars"
+            )
+            return  # A concurrent initializer published first.
+        with tempfile.NamedTemporaryFile(dir=self.store, delete=False) as tmp:
+            path = Path(tmp.name)
+        try:
+            with closing(sqlite3.connect(path)) as db, db:
+                db.executescript(SCHEMA)
+                seal(db, 1)
+            try:
+                storage.publish(path, self.store / storage.DATABASE)
+            except FileExistsError:
+                pass  # Concurrent first open. Verify the winner inside connect().
+        finally:
+            path.unlink(missing_ok=True)
 
 
 SCHEMA = """

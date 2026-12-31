@@ -89,6 +89,8 @@ Report separately whether the operator finished, whether the affected resource i
 
 ## Check the evidence
 
+Compare the stated verdict with the original observation and expected behavior. On any conflict keep the check open and ask its independent owner to resolve it. A machine receipt must agree with the measured values and counts for this check, candidate and trial. For manual success, retain the expected and observed result, exact source location, reviewer and version. The coordinator records the independent finding without performing the check. A receipt proves neither the intended scope nor the meaning of free text.
+
 For automated claims, match the paths actually checked, snapshot and active configuration to the change, including conditional code. A clean exit alone cannot establish coverage. Distinguish out-of-scope inputs from missing required checks. Separate warnings and [tool failures](#recover-a-failed-check) from verified defects.
 
 Bind inputs, phase, subject, expected effect and actual result to each required target. Set route purpose and tolerances from the governing source before looking at outcomes. A matching total cannot prove an intermediate interaction or that a visible effect ended. Assert observable behavior independently of private diagnostics. Verify that the caller rejects a known mismatch. If it reads only the exit status, a printed failure with status zero is insufficient. A peak in one phase cannot prove another. Absence throughout an interval needs continuous evidence or an equivalent guarantee.
@@ -134,6 +136,8 @@ Use [compact evidence](#keep-evidence-compact). Check the full required set, inc
 First identify an observation that could distinguish the reported failure from the correction. Re-establish the [actual trigger](#verify-the-trigger) under the original conditions and check the changed property directly. If the old test would pass both versions, change the observation. Repeat affected cases, the first dependent action and any required full runs. Expand across shared dependencies or uncertain impact. Avoid replaying an unrelated suite for a local change. Preserve required independent confirmation and integrated acceptance. If only the test changed, validate the revised observer and recheck claims relying on it. If a shared product input changed, trace actual consumers before keeping evidence. Reuse an unaffected claim only with demonstrably equivalent inputs and conditions. An unchanged version label is insufficient.
 
 ## Reconcile remaining checks
+
+Recheck accepted inputs and their direct and transitive consumers on the integrated candidate, including after repair or reassignment. Verify actual membership, additions, removals, effective configuration and test changes against the agreed boundary. A completed queue says nothing about later drift. Reopen only affected claims and any unresolved dependencies. Do not silently restore a shared file to an earlier version.
 
 Before the closing run, QA Lead or the assigning owner reconciles required observations with actual evidence on the candidate. Separate confirmed defects, run failures, missing observations and invalidated results. Include negative cases and matched inputs across consumers. Trace changed inputs, tools and dependencies to affected claims. Apply the [repair rules](#recheck-a-repair). Expand to the full relevant suite if the impact cannot be bounded. Preserve mandatory repetitions, fresh integrated acceptance and separate architecture review where required.
 

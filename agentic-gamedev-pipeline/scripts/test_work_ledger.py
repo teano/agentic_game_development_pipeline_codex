@@ -62,7 +62,28 @@ class LedgerTests(Fixture):
         self.files = [self.path]
         self.write("proof/result.txt", "Observed transitions")
         self.reports = [
-            dict(id=c, status="PASS", observation="observed " + c, files=["proof/result.txt"])
+            dict(
+                id=c,
+                status="PASS",
+                observation="observed " + c,
+                files=["proof/result.txt"],
+                expected="Observed transitions",
+                actual="Observed transitions",
+            )
+            for c in ("A", "B")
+        ]
+
+    def confirmations(self):
+        trial = self.active("run", "one")["items"][0]["trial"]
+        return [
+            dict(
+                id=c,
+                reviewer="qa2",
+                source="proof/result.txt line 1",
+                trial=trial,
+                files={"proof/result.txt": digest(b"Observed transitions")},
+                actual="Observed transitions",
+            )
             for c in ("A", "B")
         ]
 
@@ -86,9 +107,27 @@ class LedgerTests(Fixture):
         self.assertEqual(self.active("run")["items"][0]["phase"], "HOLD")
         with self.assertRaises(ValueError):
             self.change(
-                "run", "release", "owner", "accept", "one", 3, note="review", observed="old"
+                "run",
+                "release",
+                "owner",
+                "accept",
+                "one",
+                3,
+                note="review",
+                observed="old",
+                reports=self.confirmations(),
             )
-        self.change("run", "release", "owner", "accept", "one", 3, note="review", observed=rev)
+        self.change(
+            "run",
+            "release",
+            "owner",
+            "accept",
+            "one",
+            3,
+            note="review",
+            observed=rev,
+            reports=self.confirmations(),
+        )
         self.assertEqual(self.active("run")["items"][0]["task"], "two")
 
     def test_concurrency_and_loss(self):
@@ -113,7 +152,7 @@ class LedgerTests(Fixture):
 
     def test_repair(self):
         v = self.submit()
-        self.reports[0]["status"] = "FAIL"
+        self.reports[0].update(status="FAIL", actual="Missing transitions")
         self.change(
             "run", "fail", "qa", "review", "one", 2, note="broken", observed=v, reports=self.reports
         )
@@ -130,8 +169,7 @@ class LedgerTests(Fixture):
 
     def test_controlled_retest_and_receipts(self):
         v = self.submit()
-        r = self.reports[0]
-        r.update(automated=True, files=["proof/status.json"])
+        self.reports[0] = dict(id="A", status="PASS", automated=True, files=["proof/status.json"])
         for n, bad in enumerate(
             [{"completed": False}, {"total": 0}, {"failed": 1}, {"candidate": "wrong"}, {}]
         ):
@@ -167,7 +205,17 @@ class LedgerTests(Fixture):
         self.write("proof/result.txt", "overwritten")
         self.assertEqual(self.op["evidence_summary"]("run", "one")["checks"]["B"], "STALE")
         with self.assertRaises(ValueError):
-            self.change("run", "accept", "owner", "accept", "one", 3, note="ready", observed=v)
+            self.change(
+                "run",
+                "accept",
+                "owner",
+                "accept",
+                "one",
+                3,
+                note="ready",
+                observed=v,
+                reports=self.confirmations()[1:],
+            )
         self.change(
             "run", "return", "owner", "return", "one", 3, note="test needs repair", observed=v
         )
@@ -194,7 +242,7 @@ class LedgerTests(Fixture):
                 self.change(
                     "run", "check", "qa", "review", "one", 2, observed=v, note="bad", reports=bad
                 )
-        self.reports[1].update(status="NOT_RUN", files=[])
+        self.reports[1] = dict(id="B", status="NOT_RUN", observation="not run", files=[])
         q = self.change(
             "run",
             "check",
@@ -293,7 +341,17 @@ os._exit(80)
         self.change(
             "run", "pass", "qa", "review", "one", 2, observed=v, reports=self.reports, note="ready"
         )
-        self.change("run", "ok", "owner", "accept", "one", 3, observed=v, note="reviewed")
+        self.change(
+            "run",
+            "ok",
+            "owner",
+            "accept",
+            "one",
+            3,
+            observed=v,
+            note="reviewed",
+            reports=self.confirmations(),
+        )
         self.write("proof/result.txt", "other")
         self.assertEqual(self.active("run")["total"], 0)
         self.assertEqual(self.active("run")["stale_prerequisites"], ["one"])
@@ -324,7 +382,9 @@ os._exit(80)
 
     def test_qa_returns_and_retests(self):
         v = self.submit()
-        self.reports[0].update(automated=True, status="BLOCKED", files=[])
+        self.reports[0] = dict(
+            id="A", automated=True, status="BLOCKED", files=[], observation="busy"
+        )
         self.change(
             "run",
             "blocked",
@@ -356,6 +416,7 @@ os._exit(80)
         a = "proof/a.json"
         b = "proof/b.json"
         rec = dict(id="A", candidate=v, trial=trial, completed=True, total=2, failed=0)
+        self.reports[0] = dict(id="A", status="PASS")
         self.write(a, json.dumps(rec))
         self.write(b, json.dumps(dict(rec, failed=1)))
 
@@ -406,7 +467,11 @@ class CliStorageTests(unittest.TestCase):
         self.base = self.root / ".gamedev-pipeline"
         self.profile = self.temp / "profile"
         self.start = dict(
-            run="team", request_id="first", action="open", role="owner", note="решение",
+            run="team",
+            request_id="first",
+            action="open",
+            role="owner",
+            note="решение",
             steps=[dict(id="step", goal="test", checks=["verify"])],
         )
         self.begin = dict(run="team", request_id="begin", action="begin", role="dev", task="step")
@@ -414,8 +479,19 @@ class CliStorageTests(unittest.TestCase):
     def cli(self, op, params=None, *flags, error=False, stdin=False):
         data = json.dumps(params or {}, ensure_ascii=False)
         result = subprocess.run(
-            [sys.executable, "-I", "-B", "-S", SCRIPT, "--root", self.root, *flags,
-             op, "--params", "-" if stdin else data],
+            [
+                sys.executable,
+                "-I",
+                "-B",
+                "-S",
+                SCRIPT,
+                "--root",
+                self.root,
+                *flags,
+                op,
+                "--params",
+                "-" if stdin else data,
+            ],
             input=data if stdin else "",
             capture_output=True,
             encoding="utf-8",
@@ -437,7 +513,9 @@ class CliStorageTests(unittest.TestCase):
         self.assertEqual(state["approval"], "решение")
         self.assertEqual(state["items"][0]["phase"], "WRITING")
         self.assertEqual(self.cli("handoffs", {"run": "team"}, *flags)["current_seq"], 1)
-        self.assertEqual(self.cli("evidence_summary", task, *flags)["checks"], {"verify": "NOT_RUN"})
+        self.assertEqual(
+            self.cli("evidence_summary", task, *flags)["checks"], {"verify": "NOT_RUN"}
+        )
         update = dict(task, request_id="send", action="submit", role="dev", note="ok", rev=1)
         (self.root / "other").write_bytes(b"other")
         self.cli("plan_update_step", dict(update, files=["other"]), *flags, error=True)
@@ -463,7 +541,13 @@ class CliStorageTests(unittest.TestCase):
         (self.root / "nested/.git").mkdir()
         (self.root / "nested/x").write_bytes(b"x")
         os.link(self.root / "Game/Box.cs", self.root / "alias")
-        for path in ["../other", "nested/x", ".gamedev-pipeline/.gitignore", "Game/Box.cs", "alias"]:
+        for path in [
+            "../other",
+            "nested/x",
+            ".gamedev-pipeline/.gitignore",
+            "Game/Box.cs",
+            "alias",
+        ]:
             with self.subTest(path=path), self.assertRaises(ValueError):
                 ws.hash_file(path)
         with self.assertRaises(ValueError):
@@ -561,7 +645,7 @@ class CliStorageTests(unittest.TestCase):
         ws = Workspace(self.root)
         with ws.connect() as db, closing(sqlite3.connect(source)) as old:
             names = db.execute("SELECT name FROM sqlite_master WHERE type='table'")
-            self.assertEqual({row[0] for row in names}, expected)
+            self.assertEqual({row[0] for row in names}, expected | {"integrity"})
             for table in expected:
                 sql = f"SELECT * FROM {table}"
                 self.assertEqual(list(map(tuple, db.execute(sql))), old.execute(sql).fetchall())
@@ -598,16 +682,58 @@ class CliStorageTests(unittest.TestCase):
         change = operations(ws)["plan_update_step"]
         change(**self.start)
         change(**self.begin)
-        version = change("team", "submit", "dev", "submit", "step", 1, note="check",
-                         files=["Game/Box.cs"])["candidate"]
+        submitted = change(
+            "team", "submit", "dev", "submit", "step", 1, note="check", files=["Game/Box.cs"]
+        )
+        version = submitted["candidate"]
         change("team", "recover", "owner", "recover", "step", 2, note="new QA")
         change("team", "ack", "qa", "ack", "step", 3, 2, event=3)
         proof = self.root / "result.txt"
         proof.write_bytes(b"observed")
-        reports = [dict(id="verify", status="PASS", observation="ok", files=["result.txt"])]
-        change("team", "qa", "qa", "review", "step", 3, 2, note="pass",
-               observed=version, reports=reports)
-        change("team", "done", "owner", "accept", "step", 4, 2, note="approved", observed=version)
+        reports = [
+            dict(
+                id="verify",
+                status="PASS",
+                observation="ok",
+                files=["result.txt"],
+                expected="observed",
+                actual="observed",
+            )
+        ]
+        change(
+            "team",
+            "qa",
+            "qa",
+            "review",
+            "step",
+            3,
+            2,
+            note="pass",
+            observed=version,
+            reports=reports,
+        )
+        confirmations = [
+            dict(
+                id="verify",
+                trial=submitted["trial"],
+                reviewer="qa2",
+                files={"result.txt": digest(b"observed")},
+                source="result.txt line 1",
+                actual="observed",
+            )
+        ]
+        change(
+            "team",
+            "done",
+            "owner",
+            "accept",
+            "step",
+            4,
+            2,
+            note="approved",
+            observed=version,
+            reports=confirmations,
+        )
         (ws.store / "ledger.sqlite3").rename(ws.store / "pipeline.sqlite3")
         proof.unlink()
         self.cli("import-legacy", {}, "--legacy-dir", previous)
@@ -632,8 +758,16 @@ class CliStorageTests(unittest.TestCase):
         self.cli("import-legacy", error=True)
         for index, directory in enumerate([previous, local]):
             flags = ("--cache", self.temp / f"destination{index}")
-            self.cli("import-legacy", {}, "--legacy-dir", directory, *flags, "--include", "Game",
-                     error=True)
+            self.cli(
+                "import-legacy",
+                {},
+                "--legacy-dir",
+                directory,
+                *flags,
+                "--include",
+                "Game",
+                error=True,
+            )
             result = self.cli("import-legacy", {}, "--legacy-dir", directory, *flags)
             self.assertEqual(result, {"runs": 1, "requests": 2, "events": 1})
             self.assertTrue(self.cli("plan_update_step", self.begin, *flags)["replay"])
@@ -671,8 +805,13 @@ class CliStorageTests(unittest.TestCase):
         source = self.legacy()
         dst = self.base / source.parent.name
         dst.mkdir(parents=True)
-        for conflict in [dst / ".gitignore", dst / "ledger.sqlite3-journal", dst / "ledger.sqlite3-wal",
-                         dst / "ledger.sqlite3-shm", source.with_suffix(".sqlite3-wal")]:
+        for conflict in [
+            dst / ".gitignore",
+            dst / "ledger.sqlite3-journal",
+            dst / "ledger.sqlite3-wal",
+            dst / "ledger.sqlite3-shm",
+            source.with_suffix(".sqlite3-wal"),
+        ]:
             conflict.write_bytes(b"stale")
             self.cli("import-legacy", error=True)
             self.assertFalse((dst / "ledger.sqlite3").exists())

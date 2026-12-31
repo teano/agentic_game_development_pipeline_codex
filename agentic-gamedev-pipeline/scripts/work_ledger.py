@@ -25,7 +25,9 @@ def unique_fields(pairs):
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument("--root", required=True, type=Path, help="Absolute project checkout")
-    cli.add_argument("--include", action="append", default=[], help="Allowed relative path (repeatable)")
+    cli.add_argument(
+        "--include", action="append", default=[], help="Allowed relative path (repeatable)"
+    )
     cli.add_argument("--cache", type=Path, help="Absolute external ledger directory")
     cli.add_argument(
         "--legacy-dir", type=Path, help="Absolute previous storage root (import-legacy only)"
@@ -67,7 +69,16 @@ def main(argv=None):
         else:
             result = operations(ws)[args.operation](**params)
         print(encode(result))
-    except (OSError, ValueError, TypeError, sqlite3.Error, subprocess.TimeoutExpired) as err:
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        OverflowError,
+        RecursionError,
+        sqlite3.Error,
+        subprocess.TimeoutExpired,
+    ) as err:
         print(encode({"error": str(err)}), file=sys.stderr)
         return 2
     return 0

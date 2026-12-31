@@ -5,6 +5,9 @@ import os
 import re
 from collections import Counter
 
+from .current import Audit, legacy_hold, unscoped, valid
+from .current import current as inputs_current
+from .manifest import check_shared, complete, inventory
 from .workspace import encode, fingerprint, normalize, require
 
 ROUTES = {
@@ -47,7 +50,7 @@ def hashes(ws, paths):
     identities = set()
     for value in listed(paths):
         # Canonicalize aliases, including case and short names on Windows.
-        source = ws.path(normalize(value)).resolve(strict=True)
+        source = ws.path(normalize(value))
         path = source.relative_to(ws.root).as_posix()
         require(os.path.normcase(path) not in identities, "Duplicate file")
         identities.add(os.path.normcase(path))
@@ -94,6 +97,8 @@ def build_plan(ws, approval, steps, plan="", plan_sha=""):
             note="",
             attempt=0,
         )
+        if ws is not None and areas:
+            tasks[name]["baseline"] = inventory(ws, tasks[name]["areas"], opening=True)
     return dict(
         approval=short(approval),
         plan=pinned,
@@ -111,7 +116,11 @@ def validate_open(ws, params):
     token(params["request_id"])
     require(params["role"] == "owner" and params["action"] == "open", "Only owner may open a run")
     build_plan(
-        ws, params.get("note"), params.get("steps"), params.get("plan", ""), params.get("plan_sha", "")
+        ws,
+        params.get("note"),
+        params.get("steps"),
+        params.get("plan", ""),
+        params.get("plan_sha", ""),
     )
 
 
@@ -121,29 +130,9 @@ def load(db, run):
     return json.loads(row[0])
 
 
-def valid(ws, files):
-    try:
-        return all(ws.hash_file(p) == v for p, v in files.items())
-    except (ValueError, OSError):
-        return False
-
-
-def prerequisites(state, t, ws=None, checked=None):
-    """Check predecessor evidence at handoff, before the next writer can change shared files."""
-    blocked = []
-    cache = {} if checked is None else checked
-    for k in t["after"]:
-        earlier = state["tasks"][k]
-        if earlier["phase"] != "ACCEPTED":
-            blocked.append(k)
-        elif ws and t["phase"] == "READY":
-            if k not in cache:
-                cache[k] = valid(ws, earlier["files"]) and set(summary(ws, earlier).values()) == {
-                    "PASS"
-                }
-            if not cache[k]:
-                blocked.append(k)
-    return blocked
+def prerequisites(state, t):
+    # Historical receipts describe the transition without consulting today's files.
+    return [k for k in t["after"] if state["tasks"][k]["phase"] != "ACCEPTED"]
 
 
 def item(state, name):
@@ -164,16 +153,15 @@ def active(ws, run, task="", limit=5, offset=0):
     require(1 <= limit <= 30 and offset >= 0, "Invalid page")
     with ws.connect() as db:
         state = load(db, run)
-        ok = valid(ws, state["plan"])
-        checked = {}
+        require(not task or task in state["tasks"], "Unknown task")
+        audit = Audit(ws, state, summary)
         names = (
             [task]
             if task
             else [
                 name
                 for name in state["order"]
-                if state["tasks"][name]["phase"] != "ACCEPTED"
-                and not prerequisites(state, state["tasks"][name], ws, checked)
+                if state["tasks"][name]["phase"] != "ACCEPTED" and not audit.blocked[name]
             ]
         )
         rows = []
@@ -181,9 +169,7 @@ def active(ws, run, task="", limit=5, offset=0):
             row = item(state, name)
             t = state["tasks"][name]
             row["goal"] = t["goal"]
-            row["blocked_by"] = prerequisites(state, t, ws, checked)
-            if row["blocked_by"]:
-                row["next"] = "reconcile prerequisites"
+            audit.annotate(row)
             if task:
                 row["recovery"] = t.get("recovery", "")
                 row.update(
@@ -192,18 +178,18 @@ def active(ws, run, task="", limit=5, offset=0):
                     check_count=len(t["checks"]),
                     files=list(t["files"])[:10],
                     file_count=len(t["files"]),
-                    current=valid(ws, t["files"]),
-                    evidence=dict(Counter(summary(ws, t).values())),
+                    current=audit.inputs[name],
+                    evidence=dict(Counter(audit.checks[name].values())),
                 )
-            if not ok or not row.get("current", True) and t["phase"] in ("QA", "HOLD"):
-                row["next"] = "reconcile changed inputs"
             rows.append(row)
         return dict(
             run=run,
             seq=state["seq"],
             approval=state["approval"],
-            plan_current=ok,
-            stale_prerequisites=[k for k, valid_result in checked.items() if not valid_result],
+            **audit.status(),
+            stale_prerequisites=[
+                k for k in audit.stale if state["tasks"][k]["phase"] == "ACCEPTED"
+            ],
             total=len(names),
             items=rows,
         )
@@ -217,20 +203,32 @@ def summary(ws, t, detail=False, offset=0, limit=500):
         status = "NOT_RUN"
         if proof:
             refs = proof["files"]
-            for p, sha in refs.items():
-                if (p, sha) not in verified:
-                    verified[p, sha] = valid(ws, {p: sha})
-            status = proof["status"] if all(verified[x] for x in refs.items()) else "STALE"
-        if detail and proof:
-            results[check] = dict(
-                status=status, observation=proof["observation"], files=proof["files"]
-            )
-        else:
-            results[check] = status
+            status = proof["status"]
+            if "machine" in proof:
+                try:
+                    facts, text = validate_receipt(
+                        ws, refs, t["candidate"], check, status, t["trial"]
+                    )
+                    if text != proof["observation"] or encode(facts) != encode(proof["machine"]):
+                        status = "STALE"
+                except (ValueError, OSError):
+                    status = "STALE"
+            else:
+                for p, sha in refs.items():
+                    if (p, sha) not in verified:
+                        verified[p, sha] = valid(ws, {p: sha})
+                if not all(verified[x] for x in refs.items()):
+                    status = "STALE"
+                elif status == "PASS" and not ("manual" in proof and "confirmed" in proof):
+                    # Includes legacy PASS entries with no structured observations.
+                    status = "REVIEW"
+        results[check] = dict(proof, status=status) if detail and proof else status
     return results
 
 
 def validate_proof(ws, t, observed, reports):
+    from .proof import PAIR, check_observation, validate_record
+
     require(
         observed == t["candidate"] and observed and valid(ws, t["files"]),
         "Wrong or stale candidate",
@@ -248,11 +246,26 @@ def validate_proof(ws, t, observed, reports):
             "Candidate is not evidence",
         )
         require(all(ws.path(p).stat().st_size > 0 for p in files), "Empty evidence")
-        if r["status"] in ("PASS", "FAIL") and (
-            r.get("automated") or any(p.lower().endswith(".json") for p in files)
-        ):
-            validate_receipt(ws, files, observed, key, r["status"], t["trial"])
-        proof[key] = dict(status=r["status"], observation=short(r.get("observation")), files=files)
+        require(type(r.get("automated", False)) is bool, "Expected boolean automated flag")
+        allowed = {"id", "status", "files", "automated", "observation"}
+        verdict = r["status"] in ("PASS", "FAIL")
+        machine = r.get("automated") or any(p.lower().endswith(".json") for p in files)
+        record = dict(status=r["status"], files=files)
+        if verdict and machine:
+            require(r.get("automated", True), "JSON evidence requires automated review")
+            facts, text = validate_receipt(ws, files, observed, key, r["status"], t["trial"])
+            if "observation" in r:
+                check_observation(r["observation"], facts)
+            record.update(machine=facts, observation=short(text))
+        else:
+            record["observation"] = short(r.get("observation"))
+            if verdict and (r["status"] == "PASS" or PAIR.intersection(r)):
+                require(PAIR <= r.keys(), "Manual PASS requires expected and actual")
+                allowed |= PAIR
+                record["manual"] = {k: r[k] for k in PAIR}
+                validate_record(record)
+        require(set(r) <= allowed, "Unexpected check result fields")
+        proof[key] = record
     return proof
 
 
@@ -265,39 +278,39 @@ def unique_fields(pairs):
 
 
 def validate_receipt(ws, files, observed, key, status, trial):
-    matches = 0
-    for path in files:
-        p = ws.path(path)
-        if p.suffix.lower() != ".json":
-            continue
-        require(p.stat().st_size <= 1048576, "Machine receipt too large")
-        obj = json.loads(p.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_fields)
-        if not isinstance(obj, dict) or obj.get("id") != key:
-            continue
-        n, errors = obj.get("total"), obj.get("failed")
-        require(
-            obj.get("candidate") == observed
-            and obj.get("trial") == trial
-            and obj.get("completed") is True
-            and type(n) is int
-            and n > 0
-            and type(errors) is int
-            and 0 <= errors <= n
-            and status == ("FAIL" if errors else "PASS"),
-            "Incomplete or inconsistent test receipt",
-        )
-        matches += 1
-    require(matches == 1, "Expected exactly one matching machine receipt")
-    require(valid(ws, files), "Evidence changed during inspection")
+    from .proof import machine_result
+
+    require(len(files) == 1, "Expected exactly one machine receipt")
+    path, sha = next(iter(files.items()))
+    require(path.lower().endswith(".json"), "Expected JSON machine receipt")
+    actual_sha, raw = ws.read_digest(path, receipt=True)
+    require(actual_sha == sha, "Evidence changed during inspection")
+    try:
+        obj = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields)
+    except RecursionError as err:
+        raise ValueError("Invalid nested receipt") from err
+    require(
+        isinstance(obj, dict)
+        and obj.pop("id", None) == key
+        and obj.pop("candidate", None) == observed
+        and obj.pop("trial", None) == trial
+        and obj.pop("completed", None) is True,
+        "Incomplete or inconsistent test receipt",
+    )
+    return obj, machine_result(obj, status)
 
 
 def apply(ws, db, run, state, name, role, action, rev, generation, note, files, observed, reports):
     require(name in state["tasks"], "Unknown task")
     t = state["tasks"][name]
     require((t["rev"], t["generation"]) == (rev, generation), "Stale revision or generation")
-    require(
-        valid(ws, state["plan"]) and not prerequisites(state, t, ws), "Plan changed or task blocked"
-    )
+    audit = Audit(ws, state, summary, t["after"])
+    require(audit.plan_current and not prerequisites(state, t), "Plan changed or task blocked")
+    if audit.stale:
+        raise ValueError(
+            f"Stale prerequisite {audit.stale[0]}, task blocked. Restore the accepted inputs "
+            "and proof or recheck the affected work together in a new authorized run"
+        )
     phase = t["phase"]
     require(
         role in {"owner", "qa", "dev"} and (phase != "ACCEPTED" or action == "return"),
@@ -321,7 +334,7 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
         require(role == "owner", "Only owner may replace a stopped participant")
         t["generation"] += 1
         t["recovery"] = short(note)
-        if phase in ("QA", "HOLD") and not valid(ws, t["files"]):
+        if phase in ("QA", "HOLD") and not inputs_current(ws, t):
             t.update(phase="REPAIR", note="Candidate changed. Reconcile before resubmitting")
     else:
         require(role == ROUTES[phase], "Wrong role")
@@ -329,6 +342,8 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
             t["phase"] = "WRITING"
         elif action == "submit" and phase == "WRITING":
             captured = hashes(ws, files)
+            complete(ws, t, captured)
+            check_shared(state, captured)
             require(valid(ws, captured), "Unstable submission")
             current = fingerprint(captured)
             require(current != t["candidate"], "Unchanged candidate. Use justified retest")
@@ -341,24 +356,29 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
                 attempt=t["attempt"] + 1,
             )
         elif action == "retest" and phase in ("REPAIR", "WRITING"):
-            require(
-                t["candidate"] and valid(ws, t["files"]), "Changed candidate must be resubmitted"
-            )
+            require(inputs_current(ws, t), "Changed candidate must be resubmitted")
+            check_shared(state, t["files"])
             t.update(phase="QA", note=short(note), proof={}, attempt=t["attempt"] + 1)
         elif action == "review" and phase == "QA":
+            check_shared(state, t["files"])
             proof = validate_proof(ws, t, observed, reports)
             statuses = {v["status"] for v in proof.values()}
             require("FAIL" in statuses or set(proof) == set(t["checks"]), "Missing required checks")
-            require(valid(ws, t["files"]), "Candidate changed while reviewing")
+            require(inputs_current(ws, t), "Candidate changed while reviewing")
             t.update(proof=proof, note=short(note))
             if "FAIL" in statuses:
                 t["phase"] = "REPAIR"
             elif statuses == {"PASS"}:
                 t["phase"] = "HOLD"
         elif action == "accept" and phase == "HOLD":
+            from .proof import confirm_manual
+
+            require(not legacy_hold(t), "Return for retest and new review of legacy proof")
+            confirmed = confirm_manual(t, reports)
+            check_shared(state, t["files"])
             require(
                 t["candidate"] == observed
-                and valid(ws, t["files"])
+                and inputs_current(ws, t)
                 and set(summary(ws, t).values()) == {"PASS"},
                 "Invalid candidate or stale proof",
             )
@@ -370,6 +390,8 @@ def apply(ws, db, run, state, name, role, action, rev, generation, note, files, 
     t["rev"] += 1
     state["seq"] += 1
     event = item(state, name)
+    if action == "accept" and confirmed:
+        event["confirmed"] = confirmed
     event.update(seq=state["seq"], action=action, actor=role)
     if action == "recover":
         event["recovery"] = t["recovery"]
@@ -405,19 +427,28 @@ def change(
     body = {k: v for k, v in locals().items() if k != "ws"}
     token(run)
     token(request_id)
+    require(
+        all(type(n) is int and 0 <= n < 2**63 for n in (rev, generation, event)),
+        "Invalid revision, generation or event",
+    )
     key = fingerprint(body)
-    with ws.connect(True) as db:
+    with ws.connect(True, transition=True) as db:
         prior = db.execute(
             "SELECT * FROM requests WHERE run=? AND id=?", (run, request_id)
         ).fetchone()
         if prior:
             require(prior["hash"] == key, "Conflicting request ID")
             state = load(db, run)
+            audit = Audit(ws, state, summary)
+            current = item(state, task) if task else None
+            if current:
+                audit.annotate(current)
             return dict(
                 replay=True,
                 receipt=json.loads(prior["result"]),
                 current_seq=state["seq"],
-                current=item(state, task) if task else None,
+                current=current,
+                **audit.status(),
             )
         if action == "open":
             require(
@@ -445,6 +476,11 @@ def change(
                     == (message["rev"], message["generation"]),
                     "Wrong or obsolete delivery",
                 )
+                audit = Audit(ws, state, summary, [task])
+                require(
+                    task not in audit.affected and not audit.blocked[task],
+                    "Stale delivery. Reconcile plan, inputs and proof",
+                )
                 db.execute("UPDATE events SET acked=1 WHERE run=? AND seq=?", (run, event))
                 result = {"acknowledged": event}
             else:
@@ -465,6 +501,8 @@ def change(
                 )
         db.execute("INSERT OR REPLACE INTO runs VALUES(?,?)", (run, encode(state)))
         result.update(run=run, seq=state["seq"])
+        if missing := unscoped(state):
+            result["unscoped"] = missing
         db.execute("INSERT INTO requests VALUES(?,?,?,?)", (run, request_id, key, encode(result)))
         return result
 
@@ -476,6 +514,7 @@ def events(ws, run, role="", after=0, limit=10, detail=False):
     )
     with ws.connect() as db:
         state = load(db, run)
+        audit = Audit(ws, state, summary)
         out = []
         for row in db.execute(
             "SELECT * FROM events WHERE run=? AND seq>? ORDER BY seq", (run, after)
@@ -483,15 +522,19 @@ def events(ws, run, role="", after=0, limit=10, detail=False):
             entry = json.loads(row["body"])
             t = state["tasks"][entry["task"]]
             entry.update(acknowledged=bool(row["acked"]), current=entry["rev"] == t["rev"])
+            if entry["current"]:
+                audit.annotate(entry)
+                entry["current"] = not (entry["affected"] or entry["blocked_by"])
             if role and (entry["recipient"] != role or row["acked"] or not entry["current"]):
                 continue
             if not detail:
                 entry.pop("checks", None)
+                entry.pop("confirmed", None)
                 entry.pop("inputs", None)
             out.append(entry)
             if len(out) == limit:
                 break
-        return dict(current_seq=state["seq"], items=out)
+        return dict(current_seq=state["seq"], items=out, **audit.status())
 
 
 def evidence(ws, run, task, detail=False, offset=0, limit=20):
@@ -500,12 +543,18 @@ def evidence(ws, run, task, detail=False, offset=0, limit=20):
         state = load(db, run)
         require(task in state["tasks"], "Unknown task")
         t = state["tasks"][task]
+        audit = Audit(ws, state, summary, [task], detail_for=task if detail else None)
         return dict(
             task=task,
             rev=t["rev"],
             candidate=t["candidate"],
-            current=valid(ws, t["files"]),
-            checks=summary(ws, t, detail, offset, limit),
+            current=audit.inputs[task],
+            stale=task in audit.stale,
+            affected=task in audit.affected,
+            unscoped=audit.unscoped,
+            blocked_by=audit.blocked[task],
+            plan_current=audit.plan_current,
+            checks={k: audit.checks[task][k] for k in t["checks"][offset : offset + limit]},
             inputs=dict(sorted(t["files"].items())[offset : offset + limit]) if detail else {},
             input_count=len(t["files"]),
             next_input=offset + limit if detail and offset + limit < len(t["files"]) else None,

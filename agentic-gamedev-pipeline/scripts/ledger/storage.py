@@ -27,20 +27,28 @@ def legacy_directory():
 
 
 def check_entry(path, *, folder=False, optional=False):
-    try:
-        info = path.lstat()
-    except FileNotFoundError:
-        if optional:
-            return False
-        raise
-    valid = (
-        stat.S_ISDIR(info.st_mode)
-        if folder
-        else (stat.S_ISREG(info.st_mode) and info.st_nlink == 1)
-    )
-    if not valid or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-        raise ValueError(f"Refusing linked or invalid state path: {path.name}")
-    return True
+    # Windows may expose a regular SQLite sidecar with zero links while it
+    # disappears. Retry that observation only, never a link or a database file.
+    for _ in range(3):
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            if optional:
+                return False
+            raise
+        if getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            break
+        if folder:
+            if stat.S_ISDIR(info.st_mode):
+                return True
+            break
+        if not stat.S_ISREG(info.st_mode):
+            break
+        if info.st_nlink == 1:
+            return True
+        if info.st_nlink != 0 or not optional or path.name not in {DATABASE + s for s in SIDECARS}:
+            break
+    raise ValueError(f"Refusing linked or invalid state path: {path.name}")
 
 
 def check_database(folder):
@@ -92,12 +100,15 @@ def check_ignore(folder):
 def _git(root, *args):
     result = subprocess.run(
         ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(root), *args],
+        stdin=subprocess.DEVNULL,  # Git must never inherit the server or CLI input pipe.
         capture_output=True,
         check=False,
         timeout=10,
     )
     if result.returncode:
-        raise ValueError("Cannot verify untracked .gamedev-pipeline directory. Use external --cache")
+        raise ValueError(
+            "Cannot verify untracked .gamedev-pipeline directory. Use external --cache"
+        )
     return result.stdout
 
 
@@ -179,7 +190,7 @@ def legacy_source(root, key, legacy_dir):
 
 def import_legacy(store, schema, root, legacy_dir=None):
     """One explicit, offline upgrade. Never merge histories or replace existing state."""
-    from .history import validate_history
+    from .history import TABLES, replay_history, schema_version, seal, verify_checksum
 
     source = legacy_source(root, store.name, legacy_dir)
     target = store / DATABASE
@@ -191,18 +202,13 @@ def import_legacy(store, schema, root, legacy_dir=None):
         # Immutable mode prevents SQLite from creating or changing any legacy sidecar.
         uri = source.as_uri() + "?mode=ro&immutable=1"
         with closing(sqlite3.connect(uri, uri=True)) as src, closing(sqlite3.connect(path)) as dst:
-            if src.execute("PRAGMA user_version").fetchone()[0] != 1:
-                raise ValueError("Unsupported legacy schema")
             # Copy the durable records from one read snapshot into a fresh, trusted
             # schema. Never import cached indexes, outdated tickets or SQL definitions.
             src.execute("BEGIN")
+            version = schema_version(src)
             dst.executescript(schema)
             with dst:
-                for table, columns in (
-                    ("runs", "id,body"),
-                    ("requests", "run,id,hash,result"),
-                    ("events", "run,seq,task,body,acked"),
-                ):
+                for table, columns, _ in TABLES:
                     definition = src.execute(
                         "SELECT type,rootpage FROM sqlite_master WHERE name=?", (table,)
                     ).fetchone()
@@ -213,8 +219,10 @@ def import_legacy(store, schema, root, legacy_dir=None):
                     rows = src.execute(f"SELECT {columns} FROM {table}")
                     values = ",".join("?" for _ in rows.description)
                     dst.executemany(f"INSERT INTO {table} VALUES ({values})", rows)
-                validate_history(dst)
-                dst.execute("PRAGMA user_version=1")
+                replay_history(dst)
+                digest = seal(dst, 1)
+                if version == 2:
+                    verify_checksum(src, digest)
         publish(path, target)
     finally:
         path.unlink(missing_ok=True)
