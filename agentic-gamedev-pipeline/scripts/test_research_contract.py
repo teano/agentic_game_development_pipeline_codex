@@ -1,4 +1,4 @@
-"""Regression checks for the single research document and optional integration."""
+"""Keep one approval boundary across the plan, contributions and optional navigation."""
 
 from pathlib import Path
 import unittest
@@ -36,6 +36,33 @@ class ResearchContract(unittest.TestCase):
         delivery = text("gamedev-refactoring/references/delivery.md")
         self.assertIn("each engineer and independent QA checker", delivery)
         self.assertIn("exact decision sections or chat passages", delivery)
+
+    def test_section_ownership_and_final_identity(self):
+        plan = text("gamedev-refactoring/references/plan.md")
+        survey = text("gamedev-review/references/survey.md")
+        stage = text("gamedev-refactoring/SKILL.md")
+        author = text("gamedev-requirements/SKILL.md")
+        self.assertIn("one owner per shared decision", stage)
+        self.assertIn("Check available capacity", stage)
+        self.assertIn("after writers stop", plan)
+        self.assertIn("SHA-256 of every final section", plan)
+        self.assertIn("presentation and resumption", plan)
+        self.assertIn("Keep a single file where required", plan)
+        self.assertIn("distinguishing input", plan)
+        self.assertIn("closest alternative", plan)
+        self.assertIn("Link each authorized specialist section", author)
+        self.assertLess(survey.index("independent assessment"), survey.index("check ready sections"))
+        self.assertIn("exact section identities", survey)
+        self.assertIn("closest differing input", survey)
+
+    def test_scoped_navigation_and_waits(self):
+        guide = text("gamedev-pipeline/references/project-mcp.md")
+        self.assertIn("1–16", guide)
+        self.assertIn("1–60", guide)
+        self.assertIn("boundary_links", guide)
+        self.assertIn("Expand a full-page ticket", guide)
+        self.assertIn("directly", guide)
+        self.assertIn("long interruptible wait", text("gamedev-orchestrator/SKILL.md"))
 
     def test_navigation_independent_of_ledger(self):
         guide = text("gamedev-pipeline/references/project-mcp.md")
