@@ -66,6 +66,43 @@ class ResearchContract(unittest.TestCase):
         self.assertIn("wake-capable correction", text("gamedev-review/references/survey.md"))
         self.assertNotIn("Return the checked version", text("gamedev-requirements/SKILL.md"))
 
+    def test_plan_only_model_policy(self):
+        policy = text("gamedev-pipeline/references/agent-model-policy.md")
+        rule = policy.split("## Refactoring plan only", 1)[1].split("## Action rules", 1)[0]
+        self.assertIn("never user or project overrides", rule)
+        self.assertIn("A plan within a request to execute", rule)
+        self.assertIn("client chooses the root", rule)
+        self.assertIn("Delegated refactoring owner and Requirements editor — `gpt-6.2-sol` high", rule)
+        self.assertIn("Subject owner — `gpt-6.2-sol` high", rule)
+        self.assertIn("Otherwise use `gpt-6.1-terra` high", rule)
+        self.assertIn("`gpt-6-luna` high", rule)
+        self.assertIn("Independent plan challenge — `gpt-6.2-sol` xhigh", rule)
+        self.assertIn("Resume the eligible author or reviewer", rule)
+        for skill in ("gamedev-orchestrator", "gamedev-refactoring"):
+            self.assertIn("#refactoring-plan-only", text(skill + "/SKILL.md"))
+
+    def test_orchestrator_passes_both_owner_fields(self):
+        entry = text("gamedev-orchestrator/SKILL.md").split("## Optional refactoring", 1)[1]
+        example = entry.split("Only on explicit request", 1)[0]
+        self.assertIn('fork_turns="none"', example)
+        self.assertIn('model="gpt-6.2-sol"', example)
+        self.assertIn('reasoning_effort="high"', example)
+        self.assertIn("user or project overrides that field", example)
+        self.assertIn("including execution", example)
+
+    def test_blind_ready_event_and_multi_author_returns(self):
+        plan = text("gamedev-refactoring/references/plan.md")
+        for term in ("signals readiness to Requirements once", "without sharing findings",
+                     "one consolidated list of open findings", "including unchanged sections",
+                     "Any changed byte", "once all material returns are closed"):
+            self.assertIn(term, plan)
+        review = text("gamedev-review/references/survey.md")
+        self.assertIn("Compare shared claims across all relevant sections", review)
+        self.assertIn("If the map is unavailable or incomplete, enumerate directly", review)
+        guide = text("gamedev-pipeline/references/project-mcp.md")
+        self.assertIn("external cache permission", guide)
+        self.assertIn("Never widen a scope", guide)
+
     def test_scoped_review_search(self):
         scope = text("gamedev-pipeline/references/artifacts-and-approval.md")
         self.assertIn("each resolved path and pass it as one argument", scope)

@@ -9,9 +9,20 @@ Resolve `model` and `reasoning_effort` separately for every new agent. Use the f
 
 Resolve unspecified fields from the next source. Use the most specific applicable instruction at each priority. Keep scoped overrides through handoffs. Resolve new assignments from the active policy at dispatch. A copied default, past assignment or tool recommendation is not an override. Preserve genuine user and project mandates. If authority is unclear, resolve only that conflict before dependent work.
 
+## Refactoring plan only
+
+Only when the requested refactoring ends at investigation or a plan, apply this stage rule to the roles below, including through Orchestrator. It precedes general action rules and role defaults, never user or project overrides. A plan within a request to execute, feature work, implementation and final acceptance use their normal rules. On later authorization resolve new assignments afresh.
+
+- For a new client chat recommend `gpt-6.1-terra` high. The client chooses the root. Keep an existing root and a directly invoked stage owner in place.
+- Delegated refactoring owner and Requirements editor — `gpt-6.2-sol` high.
+- Subject owner — `gpt-6.2-sol` high for unresolved state or recovery contracts, shared structures with cross-boundary references, or interleaved presentation and input across owners. Otherwise use `gpt-6.1-terra` high. An independently needed fixed inventory, table or factual lookup without design uses `gpt-6-luna` high. Do not split off facts the owner already has.
+- Independent plan challenge — `gpt-6.2-sol` xhigh.
+
+Pass model and effort explicitly on new appointments. Use fresh agents at the chat boundary. Resume the eligible author or reviewer on a same-chat return. Replace only when required, preserving independence and unresolved findings.
+
 ## Action rules
 
-Keep the named roles for stage ownership, specification work, dedicated reviews and research. Keep PRD review independent. Implementation, [Refinement](../../gamedev-refinement/SKILL.md) and [Refactoring](../../gamedev-refactoring/SKILL.md) use the same operation rules. A running agent keeps its settings. Defaults never require an extra agent. Use this policy for new assignments from local skills too, subject to the overrides above.
+Keep the named roles for stage ownership, specification work, dedicated reviews and research. Keep PRD review independent. Implementation, [Refinement](../../gamedev-refinement/SKILL.md) and [Refactoring](../../gamedev-refactoring/SKILL.md) use the same operation rules except for the [refactoring plan only](#refactoring-plan-only) assignments above. A running agent keeps its settings. Defaults never require an extra agent. Use this policy for new assignments from local skills too, subject to the overrides above.
 
 Choose by the remaining decision and the depth it needs. Specific risk and escalation rules take priority for that decision. Prefer existing scripts for deterministic steps. Check model and effort availability before a new assignment. Do not spawn for waiting or an unchanged retry. Beyond required checks, split only when useful parallelism, expertise or a focused question justifies the handoff.
 
@@ -49,7 +60,7 @@ Use [spatial guidance](spatial-layout.md#identify-the-affected-rule) wherever th
 
 ## Requirements assignments
 
-Use the Requirements owner settings for the refactoring interview. The PRD review duties below apply to feature PRDs only.
+For a refactoring interview use [refactoring plan only](#refactoring-plan-only) when execution was not requested. Otherwise use the Requirements owner settings. Feature PRDs always use the feature rules.
 
 Follow the [review procedure](../../gamedev-requirements/references/implementation-readiness-review.md#assign-the-review). The owner chooses coverage and the orchestrator verifies it. Use one independent PRD reviewer across all three directions at either scope. Start fresh, then reuse that reader for revisions and approval checks. A necessary replacement has the same settings.
 
@@ -57,7 +68,7 @@ Do not combine a PRD review with authorship, research, technical specification o
 
 ## Specification assignments
 
-In refactoring, summarizing verified findings into the [next handoff](../../gamedev-refactoring/references/delivery.md#next-complete-result) is stage coordination. It does not activate the feature Specification stage. Assign survey and challenge reviewers by the actual operation. For a separately assigned technical specification or architecture decision use the role below.
+In refactoring, summarizing verified findings into the [next handoff](../../gamedev-refactoring/references/delivery.md#next-complete-result) is stage coordination. It does not activate the feature Specification stage. For an isolated refactoring plan use [refactoring plan only](#refactoring-plan-only) for the survey and challenge. Otherwise assign by the actual operation. For a separately assigned technical specification or architecture decision use the role below.
 
 Use the single **Technical specification and architecture** role for every new Specification owner, delegated author and independent specification reviewer. This includes technical design, writing a single section and revising an existing specification. Use the same model and reasoning effort regardless of scope or complexity. If the required setting is unavailable, report the gap without automatically substituting another model.
 
