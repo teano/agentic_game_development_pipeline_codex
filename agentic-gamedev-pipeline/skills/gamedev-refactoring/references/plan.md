@@ -20,6 +20,14 @@ In a broad survey give each significant decision one stable heading. Keep suppor
 
 The plan remains the sole approval object unless the project requires additional artifacts. For linked sections, after writers stop, include the relative paths and SHA-256 of every final section in the entry document. Require the exact reviewed set, no missing or stale contributions. Verify it and the entry hash at review, presentation and resumption. A changed section reopens affected decisions, dependencies and summary and requires renewed approval before dependent execution. Preliminary sections never authorize execution. Technical evidence grants no scope. Keep the [technical scope and near-term plan](delivery.md#next-complete-result) in the execution handoff. Do not start a feature PRD, specification or development plan by default.
 
+### Review handoff
+
+For a broad survey, specialists deliver changed sections to Requirements, Requirements sends ready groups and the frozen set to the independent reviewer, and the reviewer returns the verdict to the stage owner. Use [wake-capable delivery](../../gamedev-pipeline/references/verification-scope.md#deliver-a-result) whenever a recipient must act, including corrections to an author who may have finished. Consolidate updates per recipient. An informational message cannot resume a writer.
+
+Requirements returns the frozen candidate to the stage owner without waiting for the verdict. The reviewer sends each material correction to its writer, who returns the revised section through the same route. A revision reopens the manifest and affected review. Only the stage owner joins the matching candidate and verdict. Before waiting, identify who is still working and will notify you. Never wait for a sibling's final reply. When your only work is a future revision, end the turn with the resumption route.
+
+### Presentation
+
 Present the complete checked version by accessible link with key decisions and risks, or use the exact text in chat only when storage is forbidden or no permitted destination exists. State when no file was saved. Only when execution is requested, ask for explicit approval of that version and permission to execute the specified scope or waves. Show the SHA-256 for a file. Bind [actual confirmation](../../gamedev-pipeline/references/artifacts-and-approval.md#actual-decisions-and-approval) to the exact plan in the same handoff (file path and SHA-256 of the whole document if persisted, otherwise a stable message or version with its unchanged text). Record actor, original authority, permissions and exclusions outside the frozen text. Recover the unchanged text and actual confirmation before resuming. If either is unavailable, stop dependent work. No approval by silence, prior feature approval, tool success or another agent's verdict. Even an approved plan cannot lift an execution restriction.
 
 ## Changes and resumption

@@ -55,6 +55,17 @@ class ResearchContract(unittest.TestCase):
         self.assertIn("exact section identities", survey)
         self.assertIn("closest differing input", survey)
 
+    def test_review_handoff_reaches_the_stage_owner(self):
+        plan = text("gamedev-refactoring/references/plan.md")
+        self.assertIn("without waiting for the verdict", plan)
+        self.assertIn("Never wait for a sibling's final reply", plan)
+        self.assertIn("joins the matching candidate and verdict", plan)
+        for route in ("gamedev-requirements/SKILL.md", "gamedev-refactoring/SKILL.md",
+                      "gamedev-review/references/survey.md"):
+            self.assertIn("#review-handoff", text(route))
+        self.assertIn("wake-capable correction", text("gamedev-review/references/survey.md"))
+        self.assertNotIn("Return the checked version", text("gamedev-requirements/SKILL.md"))
+
     def test_scoped_review_search(self):
         scope = text("gamedev-pipeline/references/artifacts-and-approval.md")
         self.assertIn("each resolved path and pass it as one argument", scope)
