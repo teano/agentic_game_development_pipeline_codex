@@ -55,6 +55,13 @@ class ResearchContract(unittest.TestCase):
         self.assertIn("exact section identities", survey)
         self.assertIn("closest differing input", survey)
 
+    def test_scoped_review_search(self):
+        scope = text("gamedev-pipeline/references/artifacts-and-approval.md")
+        self.assertIn("each resolved path and pass it as one argument", scope)
+        self.assertIn("Replace a reviewer whose independence was compromised", scope)
+        self.assertIn("authorized search root", text("gamedev-review/SKILL.md"))
+        self.assertIn("authorized search roots", text("gamedev-refactoring/SKILL.md"))
+
     def test_scoped_navigation_and_waits(self):
         guide = text("gamedev-pipeline/references/project-mcp.md")
         self.assertIn("1–16", guide)
