@@ -8,9 +8,9 @@ For implementation, refinement and refactoring start with the request, current h
 
 ## Select checks
 
-Name the changed rule, its consumers and a plausible user-visible failure. Keep mandatory coverage, prescribed repetitions and independent acceptance. Credit prior evidence only for the same claim under demonstrably equivalent inputs and conditions, with its identity and limits intact. Test uncertain boundaries before dependent work spreads them.
+Trace direct and indirect consumers to a plausible failure and distinguishing observation. Check shared state, events, dynamic and serialized links, overrides, load and recovery where relevant. Stop at a demonstrated unchanged boundary. Group exclusions by reason. Startup alone does not implicate a subsystem. Resolve credible gaps from primary sources or keep them open. An empty map proves nothing. Preserve required coverage, repetition and independence. Reuse evidence only for the same claim under equivalent conditions with its identity and limits intact.
 
-For the remaining risks choose the least costly method that can actually distinguish the failure. Keep [cheap exhaustive checks](behavior-and-acceptance.md#use-supplied-data) when running the full bounded set costs less than selecting and justifying a sample. Expand across distinct mechanisms, dependencies or uncertain coverage even when the first case passes. Repeated observations of one state cannot cover a different one.
+Minimize total cost for equal detection, including setup, repeats, model context, coordination and cleanup. Batch compatible cases by setup and reset. Keep [cheap exhaustive checks](behavior-and-acceptance.md#use-supplied-data) when cheaper than justifying a sample. Expand across distinct mechanisms and uncertain boundaries before dependent work spreads them. Preserve negative controls. Check the combined impact again at integration.
 
 ## Before a costly run
 
@@ -129,6 +129,8 @@ Keep unrelated scenarios independently runnable when one assertion fails. If an 
 
 ## Recover a failed check
 
+A failed calibration cannot validate the affected observation or suppress independent findings. Stop scaling a failed method. Reuse raw evidence first. After two failed qualifications of the same claim across workers or probes, return the gap and cheapest discriminating alternative to the decision owner before spending more. Retry only on a changed premise. Preserve the criterion unless explicitly revised by its authorized owner. Recovery still applies.
+
 Locate the first divergence before assigning a product fix. Compare the [actual trigger](#verify-the-trigger), input delivery and routing, raw product response, resulting state and effect at the consumer with the observer’s report. Use the same attempt when possible. Vary one suspected factor against a nearby control. Check whether the observer could detect the effect. Separate a wrong expectation, missed input or broken observer from a verified product failure. They can coexist. Route each by its cause.
 
 - A verified product mismatch follows the existing repair route.
@@ -147,7 +149,7 @@ Use the existing evidence note. For each consequential claim distinguish what wa
 
 ### Keep evidence compact
 
-Compare bulk results at the source with the required precision. Preserve per-case identity, coverage, terminal status, exceptions and a way to reproduce each case. Prefer exact comparisons in memory to printing every value when the required observations remain available. Never infer coverage from a digest or a success count alone.
+Compare bulk results at the source with the required precision. Preserve per-case identity, coverage, terminal status, exceptions and a way to reproduce each case. Prefer exact comparisons in memory to printing every value when the required observations remain available. Never infer coverage from a digest or a success count alone. Use disposable outputs for control runs. Check the actual write destinations first and recheck the published evidence after the last control.
 
 Where retention rules allow, store byte-identical artifacts once with an immutable reference per observation. Preserve each version, attempt, input, phase and outcome separately. Keep required originals available through review, repairs and any longer retention period. Do not delete prior evidence, merge merely similar frames or skip a required capture because its output may match.
 
@@ -181,7 +183,13 @@ When asked for timing, use outstanding checks and actual resource availability. 
 
 Keep one sender per attempt and one current-session owner per mutable resource. An operator returns observations, version and [resource disposition](#release-a-resource) together to the designated recipient. A release conveys availability only. It never authorizes a repair. Do not wake an engineer just to acknowledge a release. The designated lead issues the next assignment, combining permission and resource transfer once. Keep the [repair route](../../gamedev-qa-lead/references/repair.md#select-one-sender) even when another participant is ready to act.
 
-Keep the detail with the worker. Leads coordinate routine returns directly. Send the root only a requested observation, decision, cross-boundary blocker, required gate or consolidated result. One owner updates the shared note on material changes, linking evidence instead of transcribing traffic. Preserve explicit user updates and hand off changed instructions at the next safe boundary. Continue independent work.
+For repeats assign setup, cases, stop conditions, cleanup and recipient together. Keep the operator through compatible runs. Use local completion signals and one return per batch. Do not route each status or sample through a model. Interrupt for safety, authority, changed scope or a decision. Preserve independence and resource checks.
+
+When two sides compare the same batch, send the result to the decision owner after independent review. Do not have both sides wait for each other’s acknowledgement. Send the exact unresolved claim and evidence location to its owner. No wake solely for status.
+
+Keep leads and eligible repair owners. Between completed independent batches consider a fresh specialist if verified re-entry costs less than carrying unrelated context. Require released resources, reproducible steps, evidence, exceptions and open obligations. Never rotate mid-attempt, reset retries or manufacture independence.
+
+Keep the detail with the worker. Reference existing primary data by version, digest and location. For long records report only decisive fields and event positions. Avoid retaining decompressed or re-indented duplicates. Leads coordinate routine returns directly. Send the root only a requested observation, decision, cross-boundary blocker, required gate or consolidated result. One owner updates the shared note on material changes, linking evidence instead of transcribing traffic. Preserve explicit user updates and hand off changed instructions at the next safe boundary. Continue independent work.
 
 ### Deliver a result
 

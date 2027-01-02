@@ -20,11 +20,15 @@ Only when the requested refactoring ends at investigation or a plan, apply this 
 
 Pass model and effort explicitly on new appointments. Use fresh agents at the chat boundary. Resume the eligible author or reviewer on a same-chat return. Replace only when required, preserving independence and unresolved findings.
 
+## Original capture
+
+Only for refactoring, when measuring a prepared original with specified inputs and a defined, verifiable expected contract, assign bounded evidence extraction and independent exact comparison to separate gpt-6.1-terra medium workers. This operation rule applies even when the source mentions complex systems. Keep leads, owner, user and project overrides. New measurement design, ambiguous contracts, complex cross-boundary diagnosis and elevated risk still follow their action rules. A fixed recipe may run locally. A low-cost runner cannot establish its own authority, design the check or accept a baseline. Prefer a local deterministic step to an extra model call for repeated measurements.
+
 ## Action rules
 
-Keep the named roles for stage ownership, specification work, dedicated reviews and research. Keep PRD review independent. Implementation, [Refinement](../../gamedev-refinement/SKILL.md) and [Refactoring](../../gamedev-refactoring/SKILL.md) use the same operation rules except for the [refactoring plan only](#refactoring-plan-only) assignments above. A running agent keeps its settings. Defaults never require an extra agent. Use this policy for new assignments from local skills too, subject to the overrides above.
+Keep the named roles for stage ownership, specification work, dedicated reviews and research. Keep PRD review independent. Implementation, [Refinement](../../gamedev-refinement/SKILL.md) and [Refactoring](../../gamedev-refactoring/SKILL.md) use the same operation rules except for the [refactoring plan only](#refactoring-plan-only) and [original capture](#original-capture) assignments above. A running agent keeps its settings. Defaults never require an extra agent. Use this policy for new assignments from local skills too, subject to the overrides above.
 
-Choose by the remaining decision and the depth it needs. Specific risk and escalation rules take priority for that decision. Prefer existing scripts for deterministic steps. Check model and effort availability before a new assignment. Do not spawn for waiting or an unchanged retry. Beyond required checks, split only when useful parallelism, expertise or a focused question justifies the handoff.
+Choose by the remaining decision and the depth it needs. Specific risk and escalation rules take priority for that decision. Prefer existing scripts for deterministic steps. Separate designing a new observation from operating an already qualified batch. Price the latter by the actual remaining decision. Do not retain a design role solely to read routine status or start a new role just to relay it. Check model and effort availability before a new assignment. Do not spawn for waiting or an unchanged retry. Beyond required checks, split only when useful parallelism, expertise or a focused question justifies the handoff.
 
 | Delegated operation | Model | Reasoning effort |
 | --- | --- | --- |

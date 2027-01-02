@@ -5,6 +5,8 @@ description: Explicit-invocation only. Review an implementation candidate indepe
 
 # GameDev Independent Review
 
+For impact and original coverage use the bounded route below. Begin at the decision and its outbound signals. Search several distinctive contracts in one trace_terms call (grouped=true when supported). Check important consumers, conditions and exceptions in narrow source windows or named symbols. A graph alone can miss events and interface calls. Do not fetch whole files or broad maps to rediscover known paths. Share exact locators and gaps with the assigned recipients. Reopen only on drift, missing coverage or independent verification.
+
 Prefer the [configured GameDev MCP](../gamedev-pipeline/references/project-mcp.md#find-relevant-work) for dependency hints and targeted independent inspection. Check storage permission, checkout and scope first. Pass each [authorized search root](../gamedev-pipeline/references/artifacts-and-approval.md#resolve-the-real-inputs) as one complete argument, including any separator. Otherwise use direct sources.
 
 For a refactoring [survey](references/survey.md#choose-reviewers) or [targeted challenge](references/survey.md#challenge-a-gap), keep the product read-only and deliver assigned [scope findings](../gamedev-refactoring/references/plan.md#boundaries-and-priorities) only, using the authorized section path for a survey when assigned. Do not approve the scope or act as final reviewer for that work. For final refactoring review check the [candidate](../gamedev-refactoring/references/evidence.md#judge-the-candidate) and [maintenance gain](../gamedev-refactoring/references/evidence.md#prove-the-maintenance-gain) separately.
